@@ -1,0 +1,189 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Ferments · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px;margin-top:3px}
+details[open] summary::after{transform:rotate(180deg)}
+.step-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;margin-top:1px}
+.ing-chip{background:var(--bg-sec);color:var(--text);font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid var(--border);display:inline-block;margin:2px}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Ferments</h1>
+  <a href="shopping.html" style="font-size:12px;color:#1D9E75">Shopping →</a>
+</nav>
+<div class="wrap">
+  <h2>Home Fermentation Guide</h2>
+  <p class="sub">6 ferments using ingredients already on your shopping list</p>
+
+  <div style="background:#E1F5EE;border:1px solid #9FE1CB;border-radius:10px;padding:10px 13px;margin-bottom:1rem;font-size:12px;color:#0F6E56;line-height:1.7">
+    St. Croix's warmth (26–30°C) speeds fermentation — check 1 day earlier than recipes suggest. Always use non-chlorinated water (let tap sit uncovered 1 hour). Clean jars. <b>Never heat miso or fermented cabbage above 40°C.</b>
+  </div>
+
+  <div class="fr" id="filterF"></div>
+
+  <div style="display:flex;justify-content:flex-end;margin-bottom:.7rem;gap:8px">
+    <button onclick="toggleAllFerments(true)" class="btn">Open all</button>
+    <button onclick="toggleAllFerments(false)" class="btn">Close all</button>
+  </div>
+
+  <div id="fermC"></div>
+</div>
+
+<script>
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+};
+
+const ferms=[
+  {n:'Lacto-fermented cucumbers',time:'2–3 days',diff:'Very easy',prob:'High',use:'Snacks, bowls, alongside eggs',col:'teal',
+   why:'The fastest ferment. Produces lactobacillus identical to fermented red cabbage. The brine is probiotic too — drink a teaspoon daily.',
+   ing:['3–4 small cucumbers','1 tbsp non-iodized sea salt','1 cup filtered water','2–3 garlic cloves crushed','Chili flakes (optional)','1 clean glass jar'],
+   steps:['Dissolve salt in water to make 2% brine.','Pack cucumbers tightly into jar with garlic.','Pour brine over — cucumbers must be fully submerged.','Weigh down with a small zip-lock bag filled with brine.','Cover loosely with cloth. Leave at room temperature.','Taste from day 2. Ready when pleasantly sour.','Seal and refrigerate. Keeps for months.'],
+   tip:'Use non-chlorinated water — let tap water sit uncovered for 1 hour before using.'},
+  {n:'Fermented hot sauce',time:'5–7 days',diff:'Easy',prob:'Medium-high',use:'Everything — eggs, bowls, soups, tacos',col:'coral',
+   why:"St. Croix's hot pepper abundance makes this a natural fit. Fermented hot sauce has more complexity and probiotic content than vinegar-based sauces.",
+   ing:['6–10 fresh hot peppers','3–4 garlic cloves','½ onion roughly chopped','2% salt by weight','Filtered water to cover','Fresh mango or pineapple (optional)'],
+   steps:['Roughly chop peppers, garlic and onion (wear gloves with scotch bonnets).','Weigh veg. Use 20g salt per 1kg veg.','Pack tightly into jar. Mix salt through.','Press down firmly. Add brine if needed to submerge.','Keep submerged. Cover loosely.','Ferment 5–7 days, pressing down daily. Bubbling = perfect.','Blend smooth. Bottle and refrigerate.'],
+   tip:'Adding mango creates a sweet-hot sauce extraordinary with eggs and tacos.'},
+  {n:'Ginger bug starter',time:'Active in 3–5 days',diff:'Easy',prob:'High — wild yeast + bacteria',use:'Probiotic ginger drinks, fermentation starter',col:'amber',
+   why:'Captures wild yeast and bacteria from ginger skin. Becomes a living culture kept indefinitely.',
+   ing:['3–4 tbsp fresh ginger (unpeeled, grated)','3–4 tbsp sugar or honey','3–4 tbsp filtered water','1 clean glass jar'],
+   steps:['Combine 1 tbsp grated ginger (skin on), 1 tbsp sugar, 2 tbsp water.','Stir well, cover loosely with cloth.','Each day for 3–5 days: add 1 tbsp ginger, 1 tbsp sugar, 1 tbsp water. Stir.','After 3–5 days it will bubble pleasantly.','Store in fridge, feed twice a week.','Use 2–3 tbsp in lemon or coconut water for probiotic drink.'],
+   tip:'Use organic ginger if possible — wild yeasts live on the skin. Never peel ginger for this.'},
+  {n:'Quick fermented salsa',time:'24–48 hours',diff:'Very easy',prob:'Light',use:'Tacos, bowls, alongside eggs',col:'blue',
+   why:'Easiest ferment on this list. Short fermentation transforms regular salsa — deeper, more complex flavor with live cultures.',
+   ing:['4 tomatoes diced','½ onion diced','2–3 garlic cloves minced','1–2 hot peppers','Juice of 2 limes','1 tsp non-iodized sea salt','Fresh cilantro','1 tbsp fermented cabbage brine (optional)'],
+   steps:['Combine all ingredients with salt. Mix well.','Pack into jar, press down.','Add fermented cabbage brine as starter if available.','Cover loosely, leave 24–48 hours at room temperature.','Taste — should be tangy and more complex than fresh salsa.','Refrigerate. Use within 1–2 weeks.'],
+   tip:'A splash of fermented cabbage brine inoculates the salsa immediately — cuts fermentation time by half.'},
+  {n:'Fermented oat water (Rejuvelac)',time:'2–3 days',diff:'Very easy',prob:'High — B vitamins + enzymes',use:'Drink before meals, cook oats or quinoa in it',col:'purple',
+   why:'Made from your existing oats. Rich in B vitamins, digestive enzymes and beneficial bacteria. Tastes lemony and light.',
+   ing:['½ cup rolled oats','2 cups filtered water','1 clean glass jar'],
+   steps:['Rinse oats. Place in jar with 2 cups filtered water.','Cover loosely, leave at room temperature.','After 24 hours stir and taste.','After 48–72 hours it should smell pleasantly sour and lemony.','Strain oats (use them for oatmeal).','Drink ½ cup before meals or cook quinoa in it.','Strained oats can be fermented one more time.'],
+   tip:'Should smell tangy-citrusy. If unpleasant or mold appears, discard and start again.'},
+  {n:'Coconut water kefir',time:'24–48 hours',diff:'Easy',prob:'Very high',use:'Morning drink, smoothie bowls, dressings',col:'teal',
+   why:'Transforms coconut water into one of the most probiotic-rich drinks possible. Lightly fizzy, perpetuates itself.',
+   ing:['2 cups unsweetened coconut water','2 tbsp fermented cabbage brine (as starter)','1 clean glass jar'],
+   steps:['Pour coconut water into a clean jar.','Add fermented cabbage brine and stir.','Cover loosely, leave 24–48 hours at room temperature.','Will become slightly fizzy and tangy.','When pleasantly sour, seal and refrigerate.','Drink ½ cup each morning before the ginger drink.','Reserve 2 tbsp as starter for the next batch.'],
+   tip:'Your fermented red cabbage brine is the perfect starter. Once established it perpetuates itself indefinitely.'},
+];
+
+const diffColors={
+  'Very easy':{bg:'#E1F5EE',tc:'#085041'},
+  'Easy':{bg:'#E6F1FB',tc:'#0C447C'},
+  'Medium-high':{bg:'#FAEEDA',tc:'#633806'},
+};
+
+let activeFilter='All';
+const filters=['All','Very easy','Easy','Medium-high'];
+
+function renderFilter(){
+  document.getElementById('filterF').innerHTML=filters.map(f=>
+    `<button class="btn${f===activeFilter?' active':''}" onclick="setFilter('${f}',this)">${f}</button>`
+  ).join('');
+}
+
+function setFilter(f,btn){
+  activeFilter=f;
+  document.querySelectorAll('#filterF .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderFerms();
+}
+
+function toggleAllFerments(open){
+  document.querySelectorAll('#fermC details').forEach(d=>d.open=open);
+}
+
+function renderFerms(){
+  const list=activeFilter==='All'?ferms:ferms.filter(f=>f.diff===activeFilter);
+  document.getElementById('fermC').innerHTML=list.map(f=>{
+    const c=C[f.col]||C.teal;
+    const dc=diffColors[f.diff]||diffColors['Easy'];
+    const ings=f.ing.map(i=>`<span class="ing-chip">${i}</span>`).join('');
+    const steps=f.steps.map((s,i)=>`
+      <div style="display:flex;gap:9px;margin-bottom:8px;align-items:flex-start">
+        <div class="step-num" style="background:${c.badge};color:${c.bt}">${i+1}</div>
+        <div style="font-size:12px;color:${c.lbl};line-height:1.6;padding-top:2px">${s}</div>
+      </div>`).join('');
+
+    return `
+    <div style="background:#fff;border:1px solid ${c.bd};border-radius:12px;margin-bottom:9px;overflow:hidden">
+      <details>
+        <summary>
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;flex-wrap:wrap">
+              <span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${f.time}</span>
+              <span style="background:${dc.bg};color:${dc.tc};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${f.diff}</span>
+            </div>
+            <div style="font-size:13px;font-weight:600;color:${c.lbl}">${f.n}</div>
+            <div style="font-size:11px;color:${c.sub};margin-top:1px">Use for: ${f.use}</div>
+          </div>
+        </summary>
+        <div style="border-top:1px solid ${c.bd}">
+          <div style="padding:9px 14px;background:${c.bg};font-size:12px;color:${c.lbl};line-height:1.6">${f.why}</div>
+          <div style="padding:12px 14px">
+            <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px">Ingredients</div>
+            <div style="margin-bottom:12px">${ings}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.05em">Instructions</div>
+              <button onclick="toggleSteps(this)" data-open="true" style="background:none;border:1px solid ${c.bd};border-radius:20px;padding:2px 9px;font-size:10px;font-weight:600;color:${c.sub};cursor:pointer">Close all</button>
+            </div>
+            <div class="steps-wrap">${steps}</div>
+            <div style="background:${c.bg};border-radius:8px;padding:8px 10px;margin-top:10px">
+              <span style="font-size:10px;font-weight:600;color:${c.lbl}">St. Croix tip: </span>
+              <span style="font-size:11px;color:${c.sub};line-height:1.5">${f.tip}</span>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+}
+
+function toggleSteps(btn){
+  const open=btn.dataset.open==='false';
+  const wrap=btn.closest('div').nextElementSibling;
+  wrap.style.display=open?'block':'none';
+  btn.dataset.open=open?'true':'false';
+  btn.textContent=open?'Close all':'Open all';
+}
+
+renderFilter();
+renderFerms();
+</script>
+</body>
+</html>

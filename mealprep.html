@@ -1,0 +1,315 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Meal Prep · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.metric{background:var(--bg-sec);border-radius:8px;padding:9px 11px}
+.metric-l{font-size:11px;color:var(--text-sec);margin-bottom:2px}
+.metric-v{font-size:18px;font-weight:600}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:10px 13px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px}
+details[open] summary::after{transform:rotate(180deg)}
+.ci{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border-light);transition:background .1s}
+.ci:last-child{border-bottom:none}
+.ci:hover{background:var(--bg-sec)}
+.cb{width:17px;height:17px;border-radius:5px;border:1.5px solid #d0cec5;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.cb.on{background:#1D9E75;border-color:#1D9E75}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn:hover{background:var(--bg-sec)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Meal Prep</h1>
+  <a href="diet.html" style="font-size:12px;color:#1D9E75">Diet →</a>
+</nav>
+<div class="wrap">
+  <h2>Weekly Meal Prep Protocol</h2>
+  <p class="sub">Sunday 60 min + Monday 25 min = the entire week handled</p>
+
+  <div class="g4">
+    <div class="metric"><div class="metric-l">3–4×</div><div class="metric-v" style="font-size:13px;margin-top:2px">more likely on plan</div></div>
+    <div class="metric"><div class="metric-l">60 min</div><div class="metric-v" style="font-size:13px;margin-top:2px">saves 3+ hrs/wk</div></div>
+    <div class="metric"><div class="metric-l">~200 cal</div><div class="metric-v" style="font-size:13px;margin-top:2px">saved per meal</div></div>
+    <div class="metric"><div class="metric-l">0</div><div class="metric-v" style="font-size:13px;margin-top:2px">Mon–Wed decisions</div></div>
+  </div>
+
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px">Weekly rhythm</div>
+  <div id="rhythmC" style="margin-bottom:1.1rem"></div>
+
+  <!-- Sunday -->
+  <div style="background:#E1F5EE;border:1px solid #9FE1CB;border-radius:12px;padding:12px 14px;margin-bottom:1rem">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="background:#1D9E75;color:#04342C;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px">Sunday</span>
+        <span style="font-size:14px;font-weight:600;color:#085041">Big prep session</span>
+      </div>
+      <span style="font-size:12px;color:#0F6E56">55–65 min · 5:00–6:00 PM</span>
+    </div>
+    <div style="font-size:12px;color:#0F6E56;margin-bottom:1rem;line-height:1.6">Most important hour of the week. Everything cooked Sunday removes all friction Monday–Wednesday.</div>
+    <div id="sundayStations"></div>
+    <div style="font-size:10px;font-weight:600;color:#0F6E56;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">End-of-session checklist</div>
+    <div style="background:#fff;border-radius:8px;overflow:hidden" id="sundayChecks"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px">
+      <button onclick="resetChecks('sunday')" class="btn" style="font-size:10px;padding:3px 10px;color:#0F6E56;border-color:#9FE1CB">Reset</button>
+    </div>
+  </div>
+
+  <!-- Monday -->
+  <div style="background:#E6F1FB;border:1px solid #B5D4F4;border-radius:12px;padding:12px 14px;margin-bottom:1rem">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="background:#378ADD;color:#042C53;font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px">Monday</span>
+        <span style="font-size:14px;font-weight:600;color:#0C447C">Light top-up</span>
+      </div>
+      <span style="font-size:12px;color:#185FA5">20–25 min · 5:30–6:00 PM</span>
+    </div>
+    <div style="font-size:12px;color:#185FA5;margin-bottom:1rem;line-height:1.6">Tops up Sunday's prep and extends supply through Thursday–Friday. Starts ferments for later in the week.</div>
+    <div id="mondayTasks"></div>
+    <div style="font-size:10px;font-weight:600;color:#185FA5;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">End-of-session checklist</div>
+    <div style="background:#fff;border-radius:8px;overflow:hidden" id="mondayChecks"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px">
+      <button onclick="resetChecks('monday')" class="btn" style="font-size:10px;padding:3px 10px;color:#185FA5;border-color:#B5D4F4">Reset</button>
+    </div>
+  </div>
+
+  <div style="background:#FAEEDA;border:1px solid #FAC775;border-radius:12px;padding:12px 14px">
+    <div style="font-size:12px;font-weight:600;color:#633806;margin-bottom:4px">The one rule above all others</div>
+    <div style="font-size:12px;color:#854F0B;line-height:1.7">Never arrive at a mealtime hungry with nothing prepared. Structure defeats discipline every time.</div>
+  </div>
+</div>
+
+<script>
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
+};
+
+let checks={sunday:{},monday:{}};
+
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+};
+
+const rhythm=[
+  {day:'Sun PM',action:'Big prep · 60 min',items:'Quinoa, beans, eggs, veg, dressings, snacks, oats',col:'teal'},
+  {day:'Mon PM',action:'Top-up · 25 min',items:'Quinoa batch 2, soup base, ferments started',col:'blue'},
+  {day:'Tue eve',action:'2 min only',items:'Wednesday overnight oats soaking',col:'purple'},
+  {day:'Wed',action:'Mid-week check',items:'Ferments ready? Cabbage supply? Any veg wilting?',col:'amber'},
+  {day:'Sat AM',action:'Market run',items:'Fresh produce. Ask what\'s local. Plan Sunday prep.',col:'coral'},
+  {day:'Sat PM',action:'Prep the prep',items:'Soak dried beans. Check pantry. Note what\'s low.',col:'teal'},
+];
+
+const sundayStations=[
+  {name:'Station 1 — Grains (start first)',time:'0–5 min active · 25 min passive',col:'teal',tasks:[
+    {t:'Rinse and cook large quinoa batch',d:'1.5 cups dry quinoa in 3 cups vegetable bouillon. Simmer 15 min covered, rest 5 min. Makes ~4.5 cups cooked — enough for Mon/Tue/Wed.',cal:'~170 cal per ½ cup'},
+    {t:'Prepare black beans',d:'Canned: rinse 2–3 cans thoroughly. Dried: soak overnight Saturday, boil Sunday 45–60 min with bay leaf + half onion.',cal:'~110 cal per ½ cup'},
+    {t:'Make Monday overnight oats',d:'In a jar: ⅓ cup rolled oats + 1 tbsp flaxseed + ⅔ cup coconut water + pinch ½ tsp cinnamon. Stir, cover, refrigerate.',cal:'~320 cal with seeds + fruit'},
+  ]},
+  {name:'Station 2 — Eggs',time:'12 min',col:'blue',tasks:[
+    {t:'Hard-boil 4–5 eggs',d:'Simmer 10 min, transfer to cold water 5 min, peel and refrigerate.',cal:'~78 cal per egg'},
+    {t:'Beat 2 eggs for Sunday dinner',d:'Beat and refrigerate. Ready to pour directly into Sunday evening egg drop soup.',cal:'Part of dinner'},
+  ]},
+  {name:'Station 3 — Vegetables',time:'15–20 min',col:'amber',tasks:[
+    {t:'Wash and chop all veg for Mon–Wed',d:'Bell peppers, cucumber, tomato, spring onion, spinach/greens. Store each separately. Dry before storing — wet veg deteriorates faster.',cal:'~20–50 cal per cup'},
+    {t:'Roast sweet potato',d:'Cube 1–2 sweet potatoes, toss with 1 tsp olive oil + cumin + paprika. Roast 400°F 22 min. Refrigerate.',cal:'~115 cal per ½ cup'},
+    {t:'Portion fermented cabbage',d:'Portion 2–3 tbsp into a small jar. Your Mon–Wed supply, visible at the front of the fridge.',cal:'~10 cal per 2 tbsp'},
+  ]},
+  {name:'Station 4 — Dressings',time:'10 min',col:'purple',tasks:[
+    {t:'ACV-lemon-garlic dressing',d:'In a jar: 3 tbsp olive oil + 2 tbsp ACV + juice 1 lemon + 1 garlic clove crushed + ½ tsp cumin + pinch salt. Shake vigorously. Use all week.',cal:'~65 cal per tbsp — use sparingly'},
+    {t:'Miso-lime crema batch',d:'2 tsp white miso + 4 tbsp coconut water + juice of 1 lime. Whisk. Store in small jar. Never heat — apply cold.',cal:'~15 cal per tbsp'},
+    {t:'Pre-slice ginger for the week',d:'Slice or grate a week\'s worth of ginger into a small sealed container. Reduces morning ritual from 5 min to 90 sec.',cal:'Negligible'},
+  ]},
+  {name:'Station 5 — Seeds and snacks',time:'8 min',col:'coral',tasks:[
+    {t:'Pre-portion 4–5 snack bags',d:'Each bag: 1 tbsp sunflower seeds + 1 tbsp pumpkin seeds + small handful walnuts. Label with the day. Grab and go.',cal:'~200 cal per bag'},
+    {t:'Grind flaxseed for the week',d:'Grind 5–7 tbsp in a blender or coffee grinder. Store airtight in fridge. Ground flaxseed is 3–4× more bioavailable than whole seeds.',cal:'~37 cal per tbsp'},
+    {t:'Portion nutritional yeast',d:'Measure 5–7 × 2-tbsp portions into a jar kept on the counter. Daily dose visible and ready.',cal:'~45 cal per 2 tbsp'},
+  ]},
+];
+
+const mondayTasks=[
+  {name:'Cook Thursday supplies',col:'teal',tasks:[
+    {t:'Second quinoa batch (Thu–Fri)',d:'1 cup dry in 2 cups bouillon. ~3 cups cooked. Store separately from Sunday batch.',time:'3 min active · 20 min passive'},
+    {t:'Thursday soup base',d:'Simmer 2 cups veg broth with ginger slices + 1 tsp soy sauce for 10 min. Cool and refrigerate.',time:'12 min'},
+  ]},
+  {name:'Fermentation projects',col:'amber',tasks:[
+    {t:'Start fermented cucumber batch',d:'Pack cucumbers in jar with garlic, chili flakes, 2% brine. Weight down. Monday start = Thursday ready.',time:'5 min'},
+    {t:'Feed ginger bug (if established)',d:'Add 1 tbsp ginger + 1 tbsp sugar + 1 tbsp water. Stir.',time:'1 min'},
+  ]},
+  {name:'Prep ahead',col:'blue',tasks:[
+    {t:'Saturday beet-bean patty mix',d:'Mash beans, grate and squeeze beets, combine with quinoa, egg, spices, nutritional yeast, flaxseed. Refrigerate.',time:'8 min'},
+    {t:'Set reminder for Tuesday overnight oats',d:'Wednesday morning requires overnight oats prepared Tuesday evening. Set a phone reminder.',time:'30 sec'},
+  ]},
+];
+
+const sundayCheckItems=[
+  'Quinoa batch cooled and refrigerated',
+  'Black beans ready and stored',
+  'Monday overnight oats soaking in fridge',
+  '4–5 hard-boiled eggs peeled and stored',
+  'All veg washed, dried, chopped and stored',
+  'Roasted sweet potato stored',
+  'Fermented cabbage portioned',
+  'ACV dressing jar in fridge',
+  'Miso-lime crema jar in fridge',
+  'Ginger pre-sliced in container',
+  '4–5 snack bags labeled and ready',
+  'Flaxseed ground and stored airtight',
+];
+
+const mondayCheckItems=[
+  'Second quinoa batch in fridge',
+  'Thursday soup base in fridge',
+  'Fermented cucumbers started (ready Thursday)',
+  'Ginger bug fed',
+  'Saturday patty mix in fridge',
+  'Reminder set for Tuesday overnight oats',
+];
+
+async function initPrepChecks(){
+  if(window.DB){
+    const loaded=await DB.loadPrepChecks();
+    checks=loaded||{sunday:{},monday:{}};
+  } else {
+    try{checks=JSON.parse(store.get('prepChecks')||'{"sunday":{},"monday":{}}')}catch(e){}
+  }
+  renderChecklist(sundayCheckItems,'sunday','sundayChecks');
+  renderChecklist(mondayCheckItems,'monday','mondayChecks');
+}
+
+async function toggleCheck(session,i){
+  if(!checks[session]) checks[session]={};
+  checks[session][i]=!checks[session][i];
+  if(window.DB){
+    await DB.savePrepChecks(session,checks[session]);
+  } else {
+    store.set('prepChecks',JSON.stringify(checks));
+  }
+  const key=`${session}-${i}`;
+  const done=checks[session][i];
+  const cb=document.getElementById('cb-'+key);
+  const cl=document.getElementById('cl-'+key);
+  if(cb){cb.classList.toggle('on',done);cb.innerHTML=done?'<svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';}
+  if(cl){cl.style.color=done?'#aaa':'var(--text-sec)';cl.style.textDecoration=done?'line-through':'none';}
+}
+
+async function resetChecks(session){
+  checks[session]={};
+  if(window.DB){
+    await DB.savePrepChecks(session,{});
+  } else {
+    store.set('prepChecks',JSON.stringify(checks));
+  }
+  if(session==='sunday') renderChecklist(sundayCheckItems,'sunday','sundayChecks');
+  else renderChecklist(mondayCheckItems,'monday','mondayChecks');
+}
+
+function renderChecklist(items,sessionKey,containerId){
+  document.getElementById(containerId).innerHTML=items.map((item,i)=>{
+    const key=`${sessionKey}-${i}`;
+    const done=!!(checks[sessionKey]&&checks[sessionKey][i]);
+    return `<div class="ci" onclick="toggleCheck('${sessionKey}',${i})">
+      <div class="cb${done?' on':''}" id="cb-${key}">
+        ${done?'<svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}
+      </div>
+      <div style="font-size:12px;color:${done?'#aaa':'var(--text-sec)'};text-decoration:${done?'line-through':'none'}" id="cl-${key}">${item}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderStation(station){
+  const c=C[station.col]||C.teal;
+  const tasks=station.tasks.map(t=>`
+    <div style="background:#fff;border:1px solid ${c.bd};border-radius:8px;margin-bottom:5px;overflow:hidden">
+      <details>
+        <summary style="padding:8px 11px">
+          <div style="flex:1">
+            <div style="font-size:12px;font-weight:500;color:${c.lbl}">${t.t}</div>
+            <div style="font-size:10px;color:${c.sub}">${t.cal||t.time||''}</div>
+          </div>
+        </summary>
+        <div style="padding:0 11px 10px;border-top:1px solid ${c.bd}">
+          <div style="font-size:12px;color:${c.sub};line-height:1.7;margin-top:7px">${t.d}</div>
+        </div>
+      </details>
+    </div>`).join('');
+  return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:9px;padding:10px 12px;margin-bottom:9px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;flex-wrap:wrap;gap:5px">
+      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+        ${station.time?`<span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${station.time}</span>`:''}
+        <span style="font-size:12px;font-weight:500;color:${c.lbl}">${station.name}</span>
+      </div>
+    </div>
+    ${tasks}
+  </div>`;
+}
+
+function toggleSection(btn,containerId){
+  const open=btn.dataset.open==='false';
+  document.querySelectorAll(`#${containerId} details`).forEach(d=>d.open=open);
+  btn.dataset.open=open?'true':'false';
+  btn.textContent=open?'Close all':'Open all';
+}
+
+function renderRhythm(){
+  document.getElementById('rhythmC').innerHTML=
+    `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden">`+
+    rhythm.map(r=>{
+      const c=C[r.col]||C.teal;
+      return `<div style="display:grid;grid-template-columns:60px 110px 1fr;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border-light);align-items:start">
+        <div style="font-size:12px;font-weight:600;color:${c.lbl}">${r.day}</div>
+        <div style="font-size:11px;color:${c.sub};line-height:1.4">${r.action}</div>
+        <div style="font-size:11px;color:var(--text-sec);line-height:1.4">${r.items}</div>
+      </div>`;
+    }).join('')+`</div>`;
+}
+
+renderRhythm();
+
+document.getElementById('sundayStations').innerHTML=
+  `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div style="font-size:10px;font-weight:600;color:#085041;text-transform:uppercase;letter-spacing:.06em">5 stations — tap to expand</div>
+    <button onclick="toggleSection(this,'sundayStations')" data-open="false" class="btn" style="font-size:10px;padding:3px 10px;color:#085041;border-color:#9FE1CB">Open all</button>
+  </div>`+
+  sundayStations.map(s=>renderStation(s)).join('');
+
+document.getElementById('mondayTasks').innerHTML=
+  `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div style="font-size:10px;font-weight:600;color:#0C447C;text-transform:uppercase;letter-spacing:.06em">3 task groups</div>
+    <button onclick="toggleSection(this,'mondayTasks')" data-open="false" class="btn" style="font-size:10px;padding:3px 10px;color:#0C447C;border-color:#B5D4F4">Open all</button>
+  </div>`+
+  mondayTasks.map(s=>renderStation(s)).join('');
+
+window.addEventListener('load', initPrepChecks);
+</script>
+</body>
+</html>

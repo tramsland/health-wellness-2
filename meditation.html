@@ -1,0 +1,256 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Meditation · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.bullet{display:flex;gap:9px;margin-bottom:7px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 12px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px;margin-top:3px}
+details[open] summary::after{transform:rotate(180deg)}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.timer-ring{transform:rotate(-90deg)}
+.timer-ring circle{transition:stroke-dashoffset 1s linear}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Meditation</h1>
+  <a href="gratitude.html" style="font-size:12px;color:#7F77DD">Gratitude →</a>
+</nav>
+<div class="wrap">
+  <h2>Daily Meditation Sessions</h2>
+  <p class="sub">Two structured breaks to maintain focus and energy through the work day</p>
+
+  <div class="g2" id="sessionSummary"></div>
+
+  <!-- Timer -->
+  <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:1rem;text-align:center">
+    <div style="font-size:12px;font-weight:600;color:var(--text-sec);margin-bottom:10px">Meditation timer</div>
+    <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="timerPresets"></div>
+    <div style="position:relative;display:inline-block;margin-bottom:10px">
+      <svg width="120" height="120" viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="#f0ede5" stroke-width="8"/>
+        <circle class="timer-ring" id="timerRing" cx="60" cy="60" r="52" fill="none" stroke="#7F77DD" stroke-width="8"
+          stroke-dasharray="326.7" stroke-dashoffset="0" stroke-linecap="round"/>
+      </svg>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center">
+        <div style="font-size:26px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums" id="timerDisplay">5:00</div>
+        <div style="font-size:10px;color:var(--text-sec)" id="timerLabel">ready</div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:8px">
+      <button onclick="startTimer()" id="startBtn" style="background:#7F77DD;color:#fff;border:none;border-radius:20px;padding:7px 20px;font-size:13px;font-weight:600;cursor:pointer">Start</button>
+      <button onclick="resetTimer()" style="background:none;border:1px solid var(--border);border-radius:20px;padding:7px 16px;font-size:13px;cursor:pointer;color:var(--text-sec)">Reset</button>
+    </div>
+  </div>
+
+  <div id="sessionsC"></div>
+</div>
+
+<script>
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+};
+
+// ── TIMER ─────────────────────────────────────────────────────
+const PRESETS=[{l:'5m',s:300},{l:'7m',s:420},{l:'10m',s:600},{l:'15m',s:900},{l:'20m',s:1200}];
+let timerDur=300,timerLeft=300,timerInt=null,timerRunning=false;
+const circ=2*Math.PI*52;
+
+function renderPresets(){
+  document.getElementById('timerPresets').innerHTML=PRESETS.map(p=>
+    `<button class="btn${timerDur===p.s?' active':''}" onclick="setPreset(${p.s},event)">${p.l}</button>`
+  ).join('');
+}
+
+function setPreset(s,e){
+  if(timerRunning) return;
+  timerDur=s; timerLeft=s;
+  document.querySelectorAll('#timerPresets .btn').forEach(b=>b.classList.remove('active'));
+  e.target.classList.add('active');
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay(){
+  const m=Math.floor(timerLeft/60),s=timerLeft%60;
+  document.getElementById('timerDisplay').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  const pct=timerLeft/timerDur;
+  document.getElementById('timerRing').setAttribute('stroke-dashoffset',circ*(1-pct));
+  document.getElementById('timerLabel').textContent=timerRunning?'running':timerLeft===timerDur?'ready':'paused';
+}
+
+function startTimer(){
+  if(timerLeft===0){resetTimer();return;}
+  if(timerRunning){
+    clearInterval(timerInt); timerRunning=false;
+    document.getElementById('startBtn').textContent='Resume';
+    updateTimerDisplay(); return;
+  }
+  timerRunning=true;
+  document.getElementById('startBtn').textContent='Pause';
+  timerInt=setInterval(()=>{
+    timerLeft--;
+    updateTimerDisplay();
+    if(timerLeft<=0){
+      clearInterval(timerInt); timerRunning=false;
+      document.getElementById('startBtn').textContent='Start';
+      document.getElementById('timerLabel').textContent='done ✓';
+      if(window.Notification&&Notification.permission==='granted')
+        new Notification('Meditation complete',{body:'Session finished.'});
+    }
+  },1000);
+}
+
+function resetTimer(){
+  clearInterval(timerInt); timerRunning=false;
+  timerLeft=timerDur;
+  document.getElementById('startBtn').textContent='Start';
+  updateTimerDisplay();
+}
+
+// ── SESSIONS ──────────────────────────────────────────────────
+const sessions=[
+  {
+    id:'mid-morning',time:'10:00–10:20 AM',title:'Mid-morning focus reset',
+    subtitle:'Sharpen concentration · Clear mental fog · Re-enter deep work',
+    col:'teal',
+    why:'By 10 AM the initial morning energy has been spent on reactive tasks. This session clears mental residue and creates a clean slate for your highest-focus work. A 15–20 min mindfulness break improves subsequent cognitive performance by up to 30%.',
+    practices:[
+      {n:'4-7-8 breathing',dur:'3 min',focus:'Nervous system reset',detail:'Sit upright. Inhale through nose 4 counts – hold 7 – exhale through mouth 8 counts. The extended exhale activates the vagus nerve and drops cortisol rapidly. 4 cycles.',when:'Use when: feeling scattered, anxious, or overwhelmed by the morning.'},
+      {n:'Single-point concentration (Trataka)',dur:'7 min',focus:'Deep focus + clarity',detail:'Gaze softly at a single point — candle, small object, or dot on wall. When attention wavers, return. Directly trains the prefrontal cortex circuits for sustained attention.',when:'Use when: about to enter complex writing, analysis, or creative work.'},
+      {n:'Body scan + intention',dur:'5 min',focus:'Presence + purposeful re-entry',detail:'Scan from crown to feet. Relax the jaw (almost always tense). Drop shoulders. Before opening eyes, set one specific intention: "I will complete X."',when:'Use when: transitioning between different types of work.'},
+      {n:'Open awareness',dur:'5 min',focus:'Creative thinking',detail:'Let awareness expand to include sounds, sensations, light. Don\'t follow any one thing. Activates the default mode network associated with creative insight.',when:'Use when: feeling mentally narrow or stuck, needing creative thinking.'},
+    ],
+    protocol:['Step away from your workspace — even just a different chair or outside.','Set a gentle 20-min timer so you don\'t clock-watch.','Begin with 4-7-8 breathing (3 min) to clear morning stress.','Choose ONE remaining practice based on what you need.','End by setting a single specific intention for the next work block.','Return to work immediately — don\'t check phone first.'],
+    tip:'Do not check your phone between finishing this session and starting the next work block. 60 seconds of scrolling erases most of the benefit.',
+  },
+  {
+    id:'midday',time:'1:30–1:50 PM',title:'Midday restoration break',
+    subtitle:'Recover afternoon energy · Process the morning · Prevent 3 PM slump',
+    col:'purple',
+    why:'The post-lunch dip (1–3 PM) is a genuine circadian phenomenon. A structured 20-min restoration at 1:30 PM intercepts this dip and converts it into genuine recovery, making the 2–5 PM block significantly more productive.',
+    practices:[
+      {n:'Yoga Nidra (non-sleep deep rest)',dur:'15–20 min',focus:'Deep restoration — equal to 1–2 hrs sleep',detail:'Lie down flat. Rotate awareness through body parts systematically. Aim for the hypnagogic state — the borderland between waking and sleep. Search "Yoga Nidra 20 minutes" on YouTube or Insight Timer.',when:'Use when: genuinely fatigued, depleted after a demanding morning, or sleep was poor.'},
+      {n:'Box breathing + beach visualization',dur:'10 min',focus:'Stress processing · Mental reset',detail:'5 rounds box breathing: inhale 4 – hold 4 – exhale 4 – hold 4. Then 5 min: imagine yourself at your beach — feel the warmth, hear the waves, smell the salt air.',when:'Use when: the morning was stressful and you need to process before the afternoon.'},
+      {n:'Loving-kindness (Metta)',dur:'10 min',focus:'Emotional resilience · Perspective',detail:'"May I be happy. May I be healthy. May I be at peace." 2–3 min for yourself, then a loved one, then a neutral person, then someone difficult, then all beings.',when:'Use when: feeling irritable, socially drained, or before difficult afternoon conversations.'},
+      {n:'Breath counting (Anapana)',dur:'10 min',focus:'Mental discipline · Reducing rumination',detail:'Count each exhale 1 to 10, then start again. When you lose count — return to 1 without judgment. Each return is a mental rep.',when:'Use when: the mind is churning on problems or replaying events.'},
+    ],
+    protocol:['Ideal: outside, near the pool, or anywhere you can lie down.','Eat lunch first — this works best 20–30 min after eating.','Set a gentle alarm so you fully let go during the session.','For Yoga Nidra: lie completely flat, arms slightly away from body.','For others: sit upright to avoid falling asleep.','After: drink water, then re-engage with afternoon work.'],
+    tip:'If you only have 10 minutes, Yoga Nidra is the highest ROI practice. If only 5 minutes, box breathing + beach visualization still shifts the afternoon trajectory.',
+  },
+];
+
+function renderSummary(){
+  document.getElementById('sessionSummary').innerHTML=sessions.map(s=>{
+    const c=C[s.col]||C.teal;
+    return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:10px;padding:10px 12px;cursor:pointer" onclick="document.getElementById('sess-${s.id}').open=true;document.getElementById('sess-${s.id}').scrollIntoView({behavior:'smooth',block:'start'})">
+      <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${s.time}</div>
+      <div style="font-size:13px;font-weight:600;color:${c.lbl};margin-bottom:2px">${s.title}</div>
+      <div style="font-size:11px;color:${c.sub}">${s.subtitle}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSessions(){
+  document.getElementById('sessionsC').innerHTML=sessions.map(s=>{
+    const c=C[s.col]||C.teal;
+    const practices=s.practices.map(p=>`
+      <div style="background:#fff;border:1px solid ${c.bd};border-radius:9px;margin-bottom:6px;overflow:hidden">
+        <details>
+          <summary style="padding:9px 12px">
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap">
+                <span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${p.dur}</span>
+                <span style="background:${c.bg};color:${c.lbl};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;border:1px solid ${c.bd}">${p.focus}</span>
+              </div>
+              <div style="font-size:12px;font-weight:500;color:${c.lbl}">${p.n}</div>
+            </div>
+          </summary>
+          <div style="padding:0 12px 11px;border-top:1px solid ${c.bd}">
+            <div style="font-size:12px;color:${c.sub};line-height:1.7;margin-top:8px;margin-bottom:7px">${p.detail}</div>
+            <div style="background:${c.bg};border-radius:7px;padding:6px 9px">
+              <span style="font-size:10px;font-weight:600;color:${c.lbl}">Best when: </span>
+              <span style="font-size:11px;color:${c.sub}">${p.when}</span>
+            </div>
+          </div>
+        </details>
+      </div>`).join('');
+
+    const protocol=s.protocol.map(step=>`
+      <div class="bullet">
+        <div class="dot" style="background:${c.badge}"></div>
+        <div style="font-size:12px;color:${c.sub};line-height:1.5">${step}</div>
+      </div>`).join('');
+
+    return `
+    <div style="background:#fff;border:1px solid ${c.bd};border-radius:12px;margin-bottom:11px;overflow:hidden">
+      <details id="sess-${s.id}">
+        <summary style="padding:0">
+          <div style="background:${c.bg};padding:12px 14px;width:100%">
+            <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px">${s.time}</div>
+            <div style="font-size:15px;font-weight:600;color:${c.lbl};margin-bottom:3px">${s.title}</div>
+            <div style="font-size:12px;color:${c.sub};line-height:1.5">${s.why}</div>
+          </div>
+        </summary>
+        <div style="padding:12px 14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.06em">Practice options — choose one</div>
+            <button onclick="togglePractices(this,'${s.id}')" data-open="false" class="btn" style="font-size:10px;padding:3px 9px">Open all</button>
+          </div>
+          <div id="practices-${s.id}">${practices}</div>
+          <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.06em;margin:11px 0 7px">Session protocol</div>
+          ${protocol}
+          <div style="background:${c.bg};border-radius:8px;padding:8px 11px;margin-top:10px">
+            <span style="font-size:10px;font-weight:600;color:${c.lbl}">Key rule: </span>
+            <span style="font-size:11px;color:${c.sub};line-height:1.5">${s.tip}</span>
+          </div>
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+}
+
+function togglePractices(btn,id){
+  const open=btn.dataset.open==='false';
+  document.querySelectorAll(`#practices-${id} details`).forEach(d=>d.open=open);
+  btn.dataset.open=open?'true':'false';
+  btn.textContent=open?'Close all':'Open all';
+}
+
+renderPresets();
+updateTimerDisplay();
+renderSummary();
+renderSessions();
+</script>
+</body>
+</html>

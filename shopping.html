@@ -1,0 +1,387 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Shopping · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.metric{background:var(--bg-sec);border-radius:8px;padding:9px 11px}
+.metric-l{font-size:11px;color:var(--text-sec);margin-bottom:2px}
+.metric-v{font-size:20px;font-weight:600}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.mode-bar{display:flex;gap:0;background:var(--bg-sec);border-radius:12px;padding:3px;margin-bottom:1rem;border:1px solid var(--border)}
+.mode-btn{flex:1;padding:8px 12px;border:none;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;background:transparent;color:var(--text-sec)}
+.mode-btn.active{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.mode-btn.pantry-active{background:#7F77DD;color:#fff;box-shadow:0 1px 4px rgba(127,119,221,.3)}
+.ci{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--border-light);transition:all .2s}
+.ci:last-child{border-bottom:none}
+.ci:hover{background:var(--bg-sec)}
+.ci.stocked{opacity:.45;background:var(--bg-sec)}
+.cb{width:18px;height:18px;border-radius:5px;border:1.5px solid #d0cec5;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;margin-top:1px}
+.cb.bought{background:#1D9E75;border-color:#1D9E75}
+.cb.stocked-cb{background:#7F77DD;border-color:#7F77DD}
+.cl{font-size:13px;font-weight:500;transition:all .2s}
+.cl.cx{text-decoration:line-through;color:#aaa}
+.cn{font-size:11px;color:var(--text-sec);margin-top:1px}
+.pantry-badge{display:inline-flex;align-items:center;gap:3px;font-size:9px;font-weight:600;padding:1px 6px;border-radius:20px;background:#EEEDFE;color:#3C3489;border:1px solid #CECBF6;margin-left:5px;vertical-align:middle}
+.pantry-banner{background:#EEEDFE;border:1px solid #CECBF6;border-radius:10px;padding:10px 13px;margin-bottom:.9rem;font-size:12px;color:#534AB7;line-height:1.6}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1 id="navTitle">Shopping</h1>
+  <button onclick="resetAll()" style="background:none;border:none;font-size:12px;color:#D85A30;cursor:pointer" id="resetBtn">Reset</button>
+</nav>
+<div class="wrap">
+  <h2>Shopping List</h2>
+  <p class="sub">Walk-optimized · 1-mile round trip · buy small and often · ~10–15 lbs max carry</p>
+
+  <div class="mode-bar">
+    <button class="mode-btn active" id="shopModeBtn" onclick="setMode('shop')">🛒 Shopping mode</button>
+    <button class="mode-btn" id="pantryModeBtn" onclick="setMode('pantry')">🏠 Pantry mode</button>
+  </div>
+
+  <div class="pantry-banner" id="pantryBanner" style="display:none">
+    <b>Pantry mode</b> — tap any item you already have in stock. Stocked items appear dimmed in shopping mode so you know not to buy them. Tap again to remove from pantry.
+  </div>
+
+  <div class="g4">
+    <div class="metric"><div class="metric-l">Need to buy</div><div class="metric-v" id="metNeed">0</div></div>
+    <div class="metric"><div class="metric-l">Bought today</div><div class="metric-v" id="metBought">0</div></div>
+    <div class="metric"><div class="metric-l">In pantry</div><div class="metric-v" id="metPantry">0</div></div>
+    <div class="metric"><div class="metric-l">Total items</div><div class="metric-v" id="metTot">0</div></div>
+  </div>
+
+  <div id="fishNotice" style="background:#E6F1FB;border:1px solid #B5D4F4;border-radius:10px;padding:9px 13px;margin-bottom:.9rem;font-size:12px;color:#185FA5;display:none"></div>
+
+  <details style="background:#FAECE7;border:1px solid #F5C4B3;border-radius:10px;margin-bottom:.9rem;overflow:hidden">
+    <summary style="list-style:none;cursor:pointer;padding:10px 13px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;font-weight:600;color:#712B13">Carry weight guide · 1-mile walk</span>
+      <span style="font-size:12px;color:#993C1D">▾</span>
+    </summary>
+    <div style="padding:0 13px 12px" id="walkGuide"></div>
+  </details>
+
+  <div class="fr" id="catF"></div>
+  <div id="listC"></div>
+</div>
+
+<script>
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}},
+};
+
+let bought={};
+let pantry={};
+let mode='shop';
+let activeFilter=null;
+
+try{bought=JSON.parse(store.get('shopBought')||'{}')}catch(e){}
+
+function saveBought(){store.set('shopBought',JSON.stringify(bought));}
+
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30'},
+  rest:{bg:'#f5f4ef',bd:'#e5e3db',lbl:'#555',sub:'#888',badge:'#d0cec5'},
+};
+
+const fishChoice=store.get('fishChoice')||'sardines';
+const fishItem=fishChoice==='salmon'
+  ?{n:'Salmon fillet (wild-caught)',q:'2 × 120–150g',note:'~0.75 lbs · twice per week · Tue dinner + Sat lunch'}
+  :fishChoice==='sardines'
+  ?{n:'Sardines in olive oil',q:'2 tins × 100g',note:'~0.5 lbs · twice per week · Tue dinner + Sat lunch'}
+  :null;
+
+const sections=[
+  {name:'Daily fresh — every 1–2 days',col:'teal',note:'Lightweight, perishable. Never carry more than 2–3 items per trip.',items:[
+    {n:'Eggs',q:'4–6 eggs',note:'~0.5 lbs · buy every 2 days'},
+    {n:'Fresh ginger (small piece)',q:'~50g',note:'~0.1 lbs · every 2–3 days'},
+    {n:'Lemons or limes',q:'2–3',note:'~0.5 lbs · every 2 days'},
+    {n:'Avocado (unripe)',q:'1–2',note:'~0.5 lbs · ripen 2–3 days on counter'},
+    {n:'Tomatoes',q:'2–3 medium',note:'~0.75 lbs · every 2 days'},
+    {n:'Spinach or local greens',q:'1 bag',note:'~0.5 lbs · every 2 days · use quickly'},
+    {n:'Bananas',q:'2–3',note:'~0.5 lbs · every 2 days'},
+    {n:'Seasonal fruit',q:'1 piece mango/papaya/pineapple',note:'~0.75 lbs · every 1–2 days'},
+    {n:'Fresh herbs (cilantro or parsley)',q:'1 small bunch',note:'~0.1 lbs · every 3 days'},
+    {n:'Bell pepper or cucumber',q:'1–2',note:'~0.5 lbs · every 2 days'},
+    {n:'Spring onions',q:'1 small bunch',note:'~0.1 lbs · lasts 5–6 days'},
+  ]},
+  {name:'Every 3–4 days',col:'blue',note:'Keep 3–5 days once opened. Alternate trips with fresh.',items:[
+    {n:'Canned black beans',q:'2 × 400g cans',note:'~1.8 lbs · every 4 days'},
+    {n:'Canned tomatoes',q:'1 × 400g can',note:'~0.9 lbs · every 4–5 days'},
+    {n:'Coconut water',q:'1 × 500ml bottle',note:'~1.1 lbs · daily · max 1 bottle/day (valsartan + potassium)'},
+    {n:'Sweet potato (small)',q:'1–2',note:'~0.75 lbs · roast same day'},
+    {n:'Garlic',q:'1 head',note:'~0.15 lbs · lasts 2 weeks'},
+    {n:'Fresh hot peppers',q:'4–6',note:'~0.2 lbs · lasts 1 week'},
+    {n:'Beets',q:'1–2 medium',note:'~0.5–1 lb · for Saturday patties'},
+    ...(fishItem?[fishItem]:[]),
+  ]},
+  {name:'Weekly — dry pantry',col:'amber',note:'Buy 1–2 dry items max per trip. Never mix heavy pantry with fresh produce.',items:[
+    {n:'Rolled oats',q:'500g',note:'~1.1 lbs · 7 breakfasts'},
+    {n:'Quinoa',q:'500g',note:'~1.1 lbs · buy weekly'},
+    {n:'Ground flaxseed',q:'250g',note:'~0.55 lbs · daily use · ½ tbsp per serving'},
+    {n:'Sunflower seeds',q:'200g',note:'~0.44 lbs · every 5–7 days'},
+    {n:'Pumpkin seeds',q:'200g',note:'~0.44 lbs · every 5–7 days'},
+    {n:'Walnuts',q:'150g',note:'~0.33 lbs · keep cool'},
+    {n:'Nutritional yeast',q:'100g',note:'~0.22 lbs · lasts 2+ weeks · 2 tbsp daily'},
+    {n:'Vegetable bouillon powder',q:'1 small jar',note:'~0.25 lbs · lasts months'},
+  ]},
+  {name:'Bi-weekly — condiments',col:'purple',note:'Buy ONE bottle at a time — never combine multiple heavy bottles in one trip.',items:[
+    {n:'Extra virgin olive oil',q:'500ml',note:'~1.1 lbs · buy alone'},
+    {n:'Apple cider vinegar (raw)',q:'500ml',note:'~1.1 lbs · buy alone'},
+    {n:'White miso paste',q:'1 tub',note:'~0.5 lbs · lasts 4–6 weeks · never heat above 40°C'},
+    {n:'Tamari / soy sauce',q:'1 bottle',note:'~0.75 lbs · lasts 4+ weeks'},
+    {n:'Toasted sesame oil (small)',q:'250ml',note:'~0.55 lbs · finishing oil only'},
+    {n:'Raw honey (small jar)',q:'1 small jar',note:'~0.75 lbs · lasts 4–6 weeks'},
+    {n:'Dried seaweed / nori',q:'1 pack',note:'~0.2 lbs · lasts months'},
+    {n:'Chamomile tea',q:'1 box',note:'~0.2 lbs · lasts 3–4 weeks'},
+    {n:'Green tea',q:'1 box',note:'~0.3 lbs · lasts 3–4 weeks'},
+    {n:'Psyllium husk powder',q:'1 bag',note:'~0.5 lbs · LDL reduction · take 2hrs away from amlodipine'},
+  ]},
+  {name:'Spices — monthly',col:'coral',note:'Virtually weightless — carry several together.',items:[
+    {n:'Ceylon cinnamon (ground)',q:'1 jar',note:'~0.15 lbs · ½ tsp per serving · Ceylon not cassia'},
+    {n:'Black pepper',q:'1 jar',note:'~0.15 lbs · always pair with turmeric'},
+    {n:'Turmeric',q:'1 jar',note:'~0.15 lbs · daily use'},
+    {n:'Cumin',q:'1 jar',note:'~0.15 lbs · all bean dishes'},
+    {n:'Smoked paprika',q:'1 jar',note:'~0.15 lbs'},
+    {n:'Chili flakes',q:'1 jar',note:'~0.15 lbs'},
+    {n:'Sea salt (non-iodized)',q:'small bag',note:'~0.5 lbs · cooking + fermentation'},
+  ]},
+  {name:'Supplements — order online',col:'blue',note:'Dedicated light trip or order online. No heavy supplements with grocery shopping.',items:[
+    {n:'Vitamin D3 + K2 (MK-7)',q:'1 bottle',note:'~0.2 lbs · with fatty breakfast · fat-soluble'},
+    {n:'CoQ10 ubiquinol softgel',q:'1 bottle',note:'~0.3 lbs · with fatty breakfast · atorvastatin depletion'},
+    {n:'Omega-3 fish oil (2g EPA+DHA)',q:'1 bottle',note:'~0.5 lbs · with fatty breakfast · fat-soluble'},
+    {n:'Magnesium glycinate (200mg)',q:'1 bottle',note:'~0.4 lbs · before bed · monitor BP weeks 1–2'},
+    {n:'Creatine monohydrate (Creapure)',q:'~150g',note:'~0.33 lbs · 3–5g in oatmeal or afternoon drink'},
+    {n:'B12 sublingual (methylcobalamin)',q:'1 bottle',note:'~0.1 lbs · weekly Thursday dose'},
+    {n:'Plant sterols (2g)',q:'1 bottle',note:'~0.3 lbs · with lunch · largest meal'},
+    {n:'Psyllium husk powder (bulk)',q:'1 bag',note:'~0.5 lbs · 5g at 10 AM · 2hrs away from amlodipine'},
+    {n:'Probiotic (Culturelle or Florastor)',q:'1 bottle',note:'~0.2 lbs · refrigerate if needed'},
+  ]},
+  {name:'Fermentation & equipment',col:'amber',items:[
+    {n:'Foam roller (medium density)',q:'1 unit',note:'Mobility — before every strength + tai chi session'},
+    {n:'Extra cabbage (½ head)',q:'½ head',note:'~1 lb · start new ferment when jar is half empty'},
+    {n:'Extra cucumbers for pickles',q:'3–4 small',note:'~0.75 lbs · with light fresh trip'},
+    {n:'Wide-mouth glass jars (1L)',q:'1–2 jars',note:'~1 lb each · buy one at a time'},
+  ]},
+];
+
+const walkGuide=[
+  {load:'Under 10 lbs',feel:'Comfortable daily',strategy:'Fresh produce only — eggs, fruit, veg, herbs, ginger, lemons.',col:'teal'},
+  {load:'10–15 lbs',feel:'Manageable',strategy:'Fresh produce + 1 pantry item (oats or 1–2 cans max).',col:'blue'},
+  {load:'15–20 lbs',feel:'Heavy — once/week max',strategy:'Dedicated pantry run only. No fresh produce.',col:'amber'},
+  {load:'Over 20 lbs',feel:'Avoid',strategy:'Order online or arrange a monthly bulk-buy delivery.',col:'coral'},
+];
+
+function totalItems(){return sections.reduce((a,s)=>a+s.items.length,0);}
+function checkedCount(){return Object.values(bought).filter(Boolean).length;}
+function pantryCount(){return Object.values(pantry).filter(Boolean).length;}
+
+function updateMetrics(){
+  const tot=totalItems();
+  const pc=pantryCount();
+  const bc=checkedCount();
+  document.getElementById('metTot').textContent=tot;
+  document.getElementById('metNeed').textContent=Math.max(0,tot-pc-bc);
+  document.getElementById('metBought').textContent=bc;
+  document.getElementById('metPantry').textContent=pc;
+}
+
+function renderFishNotice(){
+  const el=document.getElementById('fishNotice');
+  if(fishChoice==='none'){el.style.display='none';return;}
+  el.style.display='block';
+  el.innerHTML=fishChoice==='salmon'
+    ?'🐠 <b>Salmon</b> added to Every 3–4 days section · <a href="diet.html" style="color:#0C447C">Change →</a>'
+    :'🐟 <b>Sardines</b> added to Every 3–4 days section · <a href="diet.html" style="color:#0C447C">Change →</a>';
+}
+
+function renderCatF(){
+  document.getElementById('catF').innerHTML=
+    `<button class="btn active" onclick="setFilter(null,this)">All</button>`+
+    sections.map((s,i)=>{
+      const c=C[s.col]||C.teal;
+      return `<button class="btn" style="background:${c.bg};color:${c.lbl};border-color:${c.bd}" onclick="setFilter(${i},this)">${s.name.split('—')[0].trim().split(' ').slice(0,2).join(' ')}</button>`;
+    }).join('');
+}
+
+function setFilter(i,btn){
+  activeFilter=i;
+  document.querySelectorAll('#catF .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+}
+
+function setMode(m){
+  mode=m;
+  const isPantry=m==='pantry';
+  document.getElementById('shopModeBtn').className='mode-btn'+(isPantry?'':' active');
+  document.getElementById('pantryModeBtn').className='mode-btn'+(isPantry?' pantry-active':'');
+  document.getElementById('navTitle').textContent=isPantry?'Pantry Setup':'Shopping';
+  document.getElementById('resetBtn').textContent=isPantry?'Clear pantry':'Reset';
+  document.getElementById('pantryBanner').style.display=isPantry?'block':'none';
+  renderList();
+}
+
+async function toggleItem(key){
+  if(mode==='pantry'){
+    pantry[key]=!pantry[key];
+    if(pantry[key]) bought[key]=false;
+    saveBought();
+    if(window.DB) await DB.savePantryItem(key,!!pantry[key]);
+    else store.set('shopPantry',JSON.stringify(pantry));
+  } else {
+    if(pantry[key]) return;
+    bought[key]=!bought[key];
+    saveBought();
+  }
+  updateItemUI(key);
+  updateMetrics();
+}
+
+function updateItemUI(key){
+  const el=document.getElementById('ci-'+key);
+  if(!el) return;
+  const isStocked=!!pantry[key];
+  const isBought=!!bought[key];
+  el.className='ci'+(isStocked?' stocked':'');
+  const cb=el.querySelector('.cb');
+  const cl=el.querySelector('.cl');
+  cb.className='cb'+(isStocked?' stocked-cb':isBought?' bought':'');
+  cb.innerHTML=isStocked?'🏠':isBought?'<svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';
+  cl.className='cl'+(isBought?' cx':'');
+}
+
+function resetAll(){
+  if(mode==='pantry'){
+    if(!confirm('Clear all pantry items?')) return;
+    pantry={};
+    if(window.DB){
+      // Clear all pantry items in DB
+      Object.keys(pantry).forEach(k=>DB.savePantryItem(k,false));
+    } else {
+      store.set('shopPantry',JSON.stringify(pantry));
+    }
+  } else {
+    bought={};saveBought();
+  }
+  renderList();
+  updateMetrics();
+}
+
+function itemHTML(item,ii,si){
+  const key=`${si}-${ii}`;
+  const isStocked=!!pantry[key];
+  const isBought=!!bought[key];
+  return `<div id="ci-${key}" class="ci${isStocked?' stocked':''}" onclick="toggleItem('${key}')">
+    <div class="cb${isStocked?' stocked-cb':isBought?' bought':''}">${isStocked?'🏠':isBought?'<svg width="10" height="8" viewBox="0 0 10 8" fill="none"><path d="M1 4l3 3 5-6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</div>
+    <div style="flex:1">
+      <div style="display:flex;align-items:center;flex-wrap:wrap">
+        <span class="cl${isBought?' cx':''}">${item.n}</span>
+        ${isStocked&&mode==='pantry'?`<span class="pantry-badge">🏠 stocked</span>`:''}
+      </div>
+      <div class="cn">${item.q} · ${item.note}</div>
+    </div>
+  </div>`;
+}
+
+function renderList(){
+  const secs=activeFilter===null?sections:[sections[activeFilter]];
+  document.getElementById('listC').innerHTML=secs.map((s,ri)=>{
+    const si=activeFilter===null?ri:activeFilter;
+    const c=C[s.col]||C.teal;
+    const bc=s.items.filter((_,ii)=>bought[`${si}-${ii}`]).length;
+    const pc=s.items.filter((_,ii)=>pantry[`${si}-${ii}`]).length;
+
+    let activeItems=[],stockedItems=[];
+    s.items.forEach((item,ii)=>{
+      const key=`${si}-${ii}`;
+      if(mode==='shop'&&pantry[key]) stockedItems.push({item,ii});
+      else activeItems.push({item,ii});
+    });
+
+    const activeHTML=activeItems.map(({item,ii})=>itemHTML(item,ii,si)).join('');
+    const stockedHTML=stockedItems.length&&mode==='shop'?`
+      <details>
+        <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#EEEDFE;border-top:1px solid #CECBF6">
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:11px;font-weight:600;color:#3C3489">🏠 In pantry</span>
+            <span style="background:#7F77DD;color:#fff;font-size:9px;font-weight:600;padding:1px 7px;border-radius:20px">${stockedItems.length}</span>
+          </div>
+          <span style="font-size:11px;color:#534AB7">▾</span>
+        </summary>
+        <div style="opacity:.5">${stockedItems.map(({item,ii})=>itemHTML(item,ii,si)).join('')}</div>
+      </details>`:'';
+
+    const badge=mode==='shop'
+      ?`<span style="font-size:10px;color:${c.sub}">${bc}/${s.items.length-pc}</span>`
+      :`<span style="font-size:10px;color:#534AB7">${pc} stocked</span>`;
+
+    return `<div style="margin-bottom:11px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+        <div>
+          <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:${c.sub}">${s.name}</div>
+          ${s.note?`<div style="font-size:10px;color:${c.sub};margin-top:1px;max-width:480px">${s.note}</div>`:''}
+        </div>
+        ${badge}
+      </div>
+      <div style="background:#fff;border:1px solid ${c.bd};border-radius:10px;overflow:hidden">${activeHTML}${stockedHTML}</div>
+    </div>`;
+  }).join('');
+  updateMetrics();
+}
+
+function renderWalkGuide(){
+  document.getElementById('walkGuide').innerHTML=walkGuide.map(w=>{
+    const c=C[w.col]||C.teal;
+    return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:8px;padding:8px 10px;margin-bottom:6px">
+      <div style="font-size:11px;font-weight:600;color:${c.lbl}">${w.load} <span style="font-weight:400;font-style:italic">· ${w.feel}</span></div>
+      <div style="font-size:11px;color:${c.sub};margin-top:2px">${w.strategy}</div>
+    </div>`;
+  }).join('');
+}
+
+window.addEventListener('load',async()=>{
+  if(window.DB){
+    await DB.loadPrefs();
+    pantry=await DB.loadPantry();
+  } else {
+    try{pantry=JSON.parse(store.get('shopPantry')||'{}')}catch(e){}
+  }
+  renderFishNotice();
+  renderCatF();
+  renderList();
+  renderWalkGuide();
+});
+</script>
+</body>
+</html>

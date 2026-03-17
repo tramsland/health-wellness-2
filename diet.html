@@ -1,0 +1,276 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Meal Plan · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.nutrient{border-radius:8px;padding:9px 11px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;padding:11px 13px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px;margin-top:2px}
+details[open] summary::after{transform:rotate(180deg)}
+.notice{background:#E1F5EE;border:1px solid #9FE1CB;border-radius:10px;padding:9px 13px;font-size:12px;color:#0F6E56;line-height:1.6;margin-bottom:1rem}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Meal Plan</h1>
+  <a href="mealprep.html" style="font-size:12px;color:#1D9E75">Prep →</a>
+</nav>
+<div class="wrap">
+  <h2>Weekly Meal Plan</h2>
+  <p class="sub">1,800 cal/day · Quinoa, black beans, eggs, fermented foods & local produce</p>
+  <div class="g4" id="nutCards"></div>
+  <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:10px 13px;margin-bottom:.9rem">
+    <div style="font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:7px">Weekly fish (2× · Tue dinner + Sat lunch)</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap" id="fishF"></div>
+    <div id="fishNote" style="font-size:11px;color:var(--text-sec);margin-top:6px;line-height:1.5"></div>
+  </div>
+  <div class="fr" id="dayF"></div>
+  <div id="mealC"></div>
+  <div class="notice">Never heat fermented cabbage or miso above 40°C — always add cold or off the heat. Vegetables are unlimited and not counted in calorie totals.</div>
+</div>
+
+<script>
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+};
+
+let fishChoice=store.get('fishChoice')||'sardines';
+
+const fishOptions={
+  sardines:{label:'Sardines',serving:'100g (1 tin)',note:'2× per week · canned in olive oil · ready to eat · highest LDL/HDL impact per gram',ing:'Sardines in olive oil (100g tin)',prep:'Open tin, drain excess oil. Serve over greens or alongside quinoa bowl. Include the small bones — excellent calcium source.'},
+  salmon:{label:'Salmon',serving:'120–150g',note:'2× per week · wild-caught preferred · pan-sear 3–4 min each side',ing:'Salmon fillet (120–150g)',prep:'Pat dry. Season with turmeric, black pepper, sea salt. Pan-sear in 1 tsp olive oil 3–4 min each side. Finish with lime juice.'},
+  none:{label:'No fish',serving:'—',note:'Rely on fish oil supplement + flaxseed + walnuts for omega-3s',ing:null,prep:null},
+};
+
+const nutrients=[
+  {l:'Probiotics',v:'Fermented cabbage + miso daily',bg:'#E1F5EE',tc:'#085041',ac:'#1D9E75'},
+  {l:'Anti-inflammatory',v:'Turmeric, ginger & walnuts',bg:'#EEEDFE',tc:'#3C3489',ac:'#7F77DD'},
+  {l:'Omega-3s',v:'Flaxseed, walnuts & olive oil',bg:'#E6F1FB',tc:'#0C447C',ac:'#378ADD'},
+  {l:'Electrolytes',v:'Coconut water post-exercise',bg:'#FAEEDA',tc:'#633806',ac:'#EF9F27'},
+];
+
+const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+
+const dietData={
+Monday:[
+  {t:'Morning ritual',time:'6:00 AM',col:'teal',n:'Ginger-lemon wake-up drink',ing:['Hot water','Fresh ginger','Half lemon','Turmeric','Black pepper'],prep:'Steep ginger 3 min. Add lemon, turmeric, black pepper. Every day before anything else.',tip:'Lemon + turmeric + black pepper is one of the most impactful daily habits for inflammation.',cal:'~20 cal'},
+  {t:'Breakfast',time:'7:00 AM',col:'teal',n:'Oatmeal power bowl',ing:['⅓ cup oats in coconut water','1 tbsp flaxseed','1 tbsp sunflower seeds','Walnuts','Fresh mango or papaya','½ tsp cinnamon','Green tea'],prep:'Cook oats in coconut water. Stir in flaxseed. Top with walnuts, seeds, ½ tsp cinnamon, fruit.',tip:'½ tsp cinnamon on oats slows blood sugar rise.',cal:'~450 cal'},
+  {t:'Lunch',time:'12:30 PM',col:'blue',n:'Quinoa & black bean bowl + fermented cabbage',ing:['½ cup cooked quinoa','½ cup black beans','2–3 tbsp fermented cabbage (cold)','Tomato, cucumber, avocado','Lime, cumin, garlic, 1 tsp olive oil'],prep:'Serve fermented cabbage cold — never heated. Load up vegetables freely.',tip:'Always add fermented cabbage cold. Heat above 40°C destroys the lactobacillus.',cal:'~500 cal'},
+  {t:'Snack',time:'3:30 PM',col:'amber',n:'Fruit + walnut + seed mix',ing:['1 banana or mango','Walnuts','1 tbsp pumpkin seeds','Green tea'],prep:'Pre-afternoon session fuel. Eat 30–45 min before exercise.',tip:'Pumpkin seeds are your best dietary magnesium source.',cal:'~200 cal'},
+  {t:'Dinner',time:'6:30 PM',col:'purple',n:'Miso egg & veggie stir-fry',ing:['2–3 eggs','Mixed veg','1 tsp white miso (off heat)','Seaweed crumbled','Tamari','Sesame oil','Sunflower seeds'],prep:'Sauté veg, scramble eggs, add tamari. REMOVE FROM HEAT then stir in miso. Add seaweed and sesame oil.',tip:'Never boil miso. Monday dinner = B12 + iodine + probiotics + complete protein.',cal:'~550 cal'},
+],
+Tuesday:[
+  {t:'Morning ritual',time:'6:00 AM',col:'teal',n:'Ginger-lemon wake-up drink',ing:['Hot water','Fresh ginger','Half lemon','Turmeric','Black pepper'],prep:'Daily non-negotiable.',tip:'Ginger keeps for weeks frozen and grates easily from frozen.',cal:'~20 cal'},
+  {t:'Breakfast',time:'7:00 AM',col:'teal',n:'Savory oats with egg + fermented cabbage',ing:['⅓ cup oats (savory)','1 poached egg','2 tbsp fermented cabbage','½ avocado','1 tbsp flaxseed'],prep:'Oats with salt, poached egg, avocado. Fermented cabbage on the side.',tip:'Avocado fats increase absorption of carotenoids in fermented cabbage by up to 4×.',cal:'~450 cal'},
+  {t:'Lunch',time:'12:30 PM',col:'blue',n:'Black bean soup + ACV',ing:['Black beans','Onion, garlic (crush, wait 10 min)','Cumin, paprika, canned tomatoes','Veg broth','1 tsp ACV off heat','Lime, walnuts on top'],prep:'Crush garlic, wait 10 min. Simmer 20 min, blend half. Stir in ACV off heat.',tip:'ACV in bean dishes reduces glycemic impact.',cal:'~500 cal'},
+  {t:'Snack',time:'3:30 PM',col:'amber',n:'Papaya + pumpkin seeds + seaweed',ing:['Fresh papaya','Pumpkin seeds','Seaweed sheet','Green tea'],prep:'Papaya enzymes aid protein digestion.',tip:'Papaya seeds are peppery and gut-protective — eat a few.',cal:'~200 cal'},
+  {t:'Dinner',time:'6:30 PM',col:'purple',n:'Quinoa stuffed peppers',ing:['2 bell peppers','½ cup quinoa + ½ cup black beans','Canned tomatoes, onion, cumin','2 tbsp nutritional yeast','Walnuts + seeds','Fermented cabbage'],prep:'Fill peppers. Roast 375°F 25 min. Top with walnuts. Fermented cabbage alongside.',tip:'Nutritional yeast = your daily B12. 2 tbsp covers your needs.',cal:'~550 cal'},
+],
+Wednesday:[
+  {t:'Morning ritual',time:'6:00 AM',col:'teal',n:'Ginger-lemon wake-up drink',ing:['Hot water','Fresh ginger','Lemon','Turmeric','Black pepper'],prep:'By week 2 this feels automatic.',tip:'If lemon is too sharp, add a small drizzle of raw honey.',cal:'~20 cal'},
+  {t:'Breakfast',time:'7:00 AM',col:'teal',n:'Overnight oats with stewed fruit',ing:['⅓ cup oats + flaxseed + coconut water','½ tsp cinnamon','Stewed banana','Walnuts + pumpkin seeds'],prep:'Prep night before. Morning: stew banana with ½ tsp cinnamon. Pour over cold oats.',tip:'Overnight oats develop resistant starch — a prebiotic feeding your gut bacteria.',cal:'~450 cal'},
+  {t:'Lunch',time:'12:30 PM',col:'blue',n:'Quinoa tabbouleh + fermented cabbage',ing:['1 cup cooked quinoa','Parsley, mint','Tomato, cucumber','Lemon + olive oil','2 tbsp fermented cabbage','Sunflower seeds'],prep:'Chop herbs finely. Mix everything. Fermented cabbage is part of the dressing.',tip:'Fermented cabbage in tabbouleh is indistinguishable from a vinegar dressing.',cal:'~500 cal'},
+  {t:'Snack',time:'3:30 PM',col:'amber',n:'Hard-boiled egg + walnuts + fruit',ing:['1 hard-boiled egg','Walnuts','1 piece fruit','Green tea'],prep:'Batch boil eggs on Sunday.',tip:'Guava has more vitamin C than oranges — ask for it at the local market.',cal:'~200 cal'},
+  {t:'Dinner',time:'6:30 PM',col:'purple',n:'Egg fried quinoa + miso drizzle',ing:['1 cup cold cooked quinoa','2 eggs','Mixed veg','Tamari','1 tsp miso thinned with warm water','Sesame oil + seaweed + seeds'],prep:'Stir-fry cold quinoa with veg. Scramble eggs through. PLATE THEN drizzle thinned miso.',tip:'1 tsp miso + 2 tbsp warm water = pourable sauce. Apply after plating only.',cal:'~550 cal'},
+],
+Thursday:[
+  {t:'Morning ritual',time:'6:00 AM',col:'teal',n:'Ginger-lemon wake-up drink',ing:['Hot water','Fresh ginger','Lemon','Turmeric','Black pepper'],prep:'Yin yoga morning — keep breakfast lighter today.',tip:'Full stomach + deep hip openers are uncomfortable together.',cal:'~20 cal'},
+  {t:'Breakfast',time:'7:00 AM',col:'teal',n:'Light egg scramble + turmeric greens',ing:['2 eggs','Spinach or local greens','Turmeric + black pepper','1 tbsp flaxseed','1 tbsp nutritional yeast'],prep:'Scramble eggs with turmeric, wilt greens at end. Stir in yeast + flaxseed after heat.',tip:'Brief cooking reduces oxalates in spinach that inhibit calcium absorption.',cal:'~400 cal'},
+  {t:'Lunch',time:'12:30 PM',col:'blue',n:'Sweet potato + black bean bowl',ing:['½ small sweet potato (roasted)','½ cup black beans','Fresh greens','3 tbsp fermented cabbage','Lime-garlic dressing','Pumpkin seeds + walnuts'],prep:'Roast sweet potato 400°F 20 min. Assemble over greens. Fermented cabbage generously.',tip:'Sweet potato is the best post-Yin-yoga carbohydrate.',cal:'~500 cal'},
+  {t:'Snack',time:'3:30 PM',col:'amber',n:'Pineapple + seeds',ing:['Fresh pineapple (include core)','Sunflower + pumpkin seeds','Green tea'],prep:'Bromelain from pineapple reduces pool soreness. Include core.',tip:'Time this within 1 hour of pool intervals for maximum effect.',cal:'~200 cal'},
+  {t:'Dinner',time:'6:30 PM',col:'purple',n:'Healing miso seaweed soup',ing:['2 cups veg broth','Fresh ginger','Seaweed','½ cup quinoa','1 egg poached in broth','1.5 tsp miso off heat','Spring onion + sesame oil + pumpkin seeds'],prep:'Simmer broth with ginger. Poach egg. Add seaweed + quinoa. OFF HEAT: stir in miso.',tip:'Thursday soup + Yin yoga = deep recovery for connective tissue.',cal:'~450 cal'},
+],
+Friday:[
+  {t:'Morning ritual',time:'6:00 AM',col:'teal',n:'Ginger-lemon wake-up drink',ing:['Hot water','Fresh ginger','Lemon','Turmeric','Black pepper'],prep:'Biggest exercise day. Take 5 min to sit quietly with the drink.',tip:'By week 2, notice whether digestion, energy, or skin feels different.',cal:'~20 cal'},
+  {t:'Breakfast',time:'7:00 AM',col:'teal',n:'Quinoa porridge + full seed mix',ing:['⅓ cup quinoa in coconut water','½ tsp cinnamon','1 tbsp flaxseed','Fresh mango or banana','Walnuts + sunflower + pumpkin seeds'],prep:'Cook rinsed quinoa in coconut water with ½ tsp cinnamon. Stir in flaxseed. Top with all three seeds + fruit.',tip:'All three seeds together = omega-3s + vitamin E + magnesium + zinc.',cal:'~450 cal'},
+  {t:'Lunch',time:'12:30 PM',col:'blue',n:'Big probiotic salad',ing:['Large mixed greens','2 hard-boiled eggs','½ cup black beans','3–4 tbsp fermented cabbage','All three seeds','ACV dressing','Nutritional yeast'],prep:'Most probiotic-rich meal of the week. Load up on greens freely.',tip:'ACV dressing: 1 tbsp ACV + 2 tbsp olive oil + garlic + lemon + cumin. Shake in a jar.',cal:'~500 cal'},
+  {t:'Snack',time:'3:30 PM',col:'amber',n:'Matcha-mango smoothie bowl',ing:['1 tsp matcha or cooled green tea','1 frozen banana','Fresh mango','1 tbsp flaxseed','Seeds on top'],prep:'Blend frozen banana + mango + green tea. Bowl with seeds.',tip:'L-theanine + caffeine = calm alertness. Perfect before afternoon pranayama.',cal:'~200 cal'},
+  {t:'Dinner',time:'6:30 PM',col:'purple',n:'Black bean & beet tacos + miso-lime crema',ing:['Black beans seasoned well','Large romaine leaves as shells','Avocado, tomato, spring onion','Miso-lime crema: miso + coconut water + lime','Fermented cabbage as topping','Walnuts + sunflower seeds','Cilantro'],prep:'Season beans well. Miso-lime crema: thin miso with coconut water + lime. Fermented cabbage replaces slaw.',tip:'Miso-lime crema: the most functional condiment you can make. Use on everything.',cal:'~550 cal'},
+],
+Saturday:[
+  {t:'Morning ritual',time:'7:00 AM',col:'teal',n:'Slow ginger-lemon outside',ing:['Hot water','Generous ginger','Whole lemon','Turmeric','Black pepper','Raw honey'],prep:'Sit outside. No rush. Add raw honey today.',tip:'Raw honey contains beneficial enzymes — the one sweetener that adds nutritional value.',cal:'~30 cal'},
+  {t:'Breakfast',time:'7:30 AM',col:'teal',n:'Weekend egg feast',ing:['3 eggs any style','½ avocado','Sliced tomato + olive oil','3 tbsp fermented cabbage','Flaxseed + nutritional yeast','Fresh tropical fruit plate'],prep:'Proper sit-down meal. Eat outside if possible. No phone.',tip:'Egg yolks (choline) + avocado + fermented cabbage + flaxseed = four critical needs.',cal:'~450 cal'},
+  {t:'Lunch',time:'1:00 PM',col:'blue',n:'Market veg & quinoa healing soup',ing:['Quinoa','Best local veg from market','Veg broth or bouillon','Garlic, onion, ginger, turmeric, cumin','Seaweed at end','1.5 tsp miso off heat + ACV + lime'],prep:'Use freshest local produce. Crush garlic, wait 10 min. OFF HEAT: miso, seaweed, ACV, lime.',tip:'Ask at the market what\'s local. Calabaza (Caribbean pumpkin) is rich in beta-carotene.',cal:'~500 cal'},
+  {t:'Snack',time:'4:00 PM',col:'amber',n:'Tropical recovery plate',ing:['Watermelon, mango or pineapple','Sunflower + pumpkin seeds','Cold green tea or coconut water'],prep:'Post-swim recovery. Fruit replenishes glycogen, seeds restore minerals.',tip:'Watermelon contains citrulline — reduces muscle soreness after exercise.',cal:'~200 cal'},
+  {t:'Dinner',time:'7:00 PM',col:'purple',n:'Black bean · quinoa & beet patties + fermented slaw',ing:['1 cup black beans mashed','½ cup cooked quinoa','⅓ cup grated raw beet (squeeze dry)','1 egg','Garlic, cumin, paprika, nutritional yeast, flaxseed','Fermented cabbage + avocado + lime as slaw'],prep:'Squeeze moisture from beets. Mix all. Refrigerate 45 min. Pan-fry in 1 tsp olive oil 4–5 min each side.',tip:'Squeeze beet moisture thoroughly — wet beets cause the patties to fall apart.',cal:'~560 cal'},
+],
+Sunday:[
+  {t:'Morning ritual',time:'7:30 AM',col:'teal',n:'Sunday ginger-lemon ceremony',ing:['Hot water','Generous ginger','Whole lemon','Turmeric','Black pepper','Raw honey'],prep:'Sunday drink is a ceremony. More generous, longer steep. Sit outside 5 min.',tip:'Sunday morning: plan the week ahead and make your shopping list.',cal:'~30 cal'},
+  {t:'Breakfast',time:'8:00 AM',col:'teal',n:'Mindful oatmeal ritual',ing:['⅓ cup steel-cut or rolled oats in coconut water','1 tbsp flaxseed','Walnuts + pumpkin seeds','Stewed ½ tsp cinnamon banana','Green tea'],prep:'Cook slowly. Eat without screens. Mindful eating reduces cortisol.',tip:'Steel-cut oats have a lower glycemic index — worth the 20-min cook on Sundays.',cal:'~450 cal'},
+  {t:'Lunch',time:'1:30 PM',col:'blue',n:'Leftover bowl + fermented cabbage',ing:['Leftovers from the week','Fresh greens','3 tbsp fermented cabbage','ACV dressing','All three seeds','Nutritional yeast'],prep:'Zero-waste day. Combine leftovers over fresh greens. Make shopping list.',tip:'Fermented cabbage means any leftover bowl instantly becomes a probiotic meal.',cal:'~500 cal'},
+  {t:'Snack',time:'3:30 PM',col:'amber',n:'Green tea ceremony',ing:['2 cups green tea (80°C, 2–3 min)','Walnuts','1 tbsp pumpkin seeds','1–2 pieces fresh fruit'],prep:'No phone. Sit comfortably. Drink slowly.',tip:'Green tea L-theanine accumulates with daily use. By week 3–4 many notice reduced baseline stress.',cal:'~200 cal'},
+  {t:'Dinner',time:'6:30 PM',col:'purple',n:'Seaweed & egg drop soup',ing:['2 cups veg broth','Fresh ginger','2 eggs beaten','½ cup cooked quinoa','Seaweed','1.5 tsp miso off heat','Spring onion + sesame oil + pumpkin seeds'],prep:'Simmer broth with ginger. Pour beaten eggs in thin stream — silky ribbons. Add seaweed + quinoa. OFF HEAT: stir in miso.',tip:'Pour eggs at a gentle simmer not a rolling boil — boiling makes them tough.',cal:'~450 cal'},
+],
+};
+
+let activeDay='Monday';
+(function(){
+  const h=window.location.hash.replace('#','');
+  if(!h) return;
+  const d=h.split('-')[0];
+  const cap=d.charAt(0).toUpperCase()+d.slice(1);
+  if(dietData[cap]) activeDay=cap;
+})();
+
+function renderNutrients(){
+  document.getElementById('nutCards').innerHTML=nutrients.map(n=>
+    `<div class="nutrient" style="background:${n.bg}">
+      <div style="font-size:10px;font-weight:600;color:${n.ac};margin-bottom:2px">${n.l}</div>
+      <div style="font-size:11px;color:${n.tc};line-height:1.4">${n.v}</div>
+    </div>`).join('');
+}
+
+function renderFishToggle(){
+  const opts=[
+    {k:'sardines',label:'🐟 Sardines',note:'100g tin · canned in olive oil · ~1.5g EPA+DHA · ready to eat'},
+    {k:'salmon',label:'🐠 Salmon',note:'120–150g · wild-caught · ~2.5g EPA+DHA · pan-sear with turmeric + lime'},
+    {k:'none',label:'No fish',note:'Rely on fish oil supplement + flaxseed + walnuts for omega-3s'},
+  ];
+  document.getElementById('fishF').innerHTML=opts.map(o=>
+    `<button class="btn${fishChoice===o.k?' active':''}" onclick="setFish('${o.k}')">${o.label}</button>`
+  ).join('');
+  const sel=opts.find(o=>o.k===fishChoice);
+  document.getElementById('fishNote').textContent=sel?sel.note:'';
+}
+
+async function setFish(k){
+  fishChoice=k;
+  if(window.DB) await DB.savePref('fishChoice',k);
+  else store.set('fishChoice',k);
+  renderFishToggle();
+  renderMeals();
+}
+
+function renderDayF(){
+  document.getElementById('dayF').innerHTML=days.map(d=>
+    `<button class="btn${d===activeDay?' active':''}" onclick="switchDay('${d}')">${d.slice(0,3)}</button>`
+  ).join('');
+}
+
+function switchDay(d){
+  activeDay=d;
+  document.querySelectorAll('#dayF .btn').forEach((b,i)=>b.classList.toggle('active',days[i]===d));
+  renderMeals();
+}
+
+function injectFish(meals,day){
+  if(fishChoice==='none') return meals;
+  const f=fishOptions[fishChoice];
+  return meals.map(m=>{
+    if(day==='Tuesday'&&m.t==='Dinner'){
+      return {...m,ing:[...m.ing,f.ing],prep:m.prep+' Add '+f.serving+' '+f.label.toLowerCase()+' alongside. '+f.prep,tip:m.tip+' · '+f.note};
+    }
+    if(day==='Saturday'&&m.t==='Lunch'){
+      return {...m,ing:[...m.ing,f.ing],prep:m.prep+' Add '+f.serving+' '+f.label.toLowerCase()+' as protein. '+f.prep,tip:m.tip+' · '+f.note};
+    }
+    return m;
+  });
+}
+
+function mealSlug(day,mealType){
+  return day.toLowerCase()+'-'+mealType.toLowerCase().replace(/\s+/g,'-');
+}
+
+function mealCard(m,day){
+  const c=C[m.col]||C.teal;
+  const slug=mealSlug(day,m.t);
+  const ings=m.ing.map(i=>
+    `<span style="background:var(--bg-sec);color:var(--text);font-size:11px;padding:3px 9px;border-radius:6px;border:1px solid var(--border)">${i}</span>`
+  ).join('');
+  return `<div id="${slug}" style="background:#fff;border:1px solid ${c.bd};border-radius:12px;margin-bottom:9px;overflow:hidden;scroll-margin-top:60px">
+    <details>
+      <summary style="padding:11px 13px">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap">
+            <span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 8px;border-radius:20px">${m.t}</span>
+            <span style="font-size:10px;color:${c.sub}">${m.time}</span>
+            <span style="font-size:10px;color:${c.sub};margin-left:auto">${m.cal}</span>
+          </div>
+          <div style="font-size:13px;font-weight:600;color:${c.lbl}">${m.n}</div>
+        </div>
+      </summary>
+      <div style="padding:0 13px 13px;border-top:1px solid ${c.bd}">
+        <div style="margin-top:10px;margin-bottom:8px">
+          <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px">Ingredients</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px">${ings}</div>
+        </div>
+        <div style="margin-bottom:8px">
+          <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Preparation</div>
+          <div style="font-size:12px;color:${c.lbl};line-height:1.7">${m.prep}</div>
+        </div>
+        <div style="background:${c.badge};border-radius:7px;padding:7px 10px">
+          <span style="font-size:10px;font-weight:600;color:${c.bt}">Nutrition tip: </span>
+          <span style="font-size:11px;color:${c.bt};line-height:1.6">${m.tip}</span>
+        </div>
+      </div>
+    </details>
+  </div>`;
+}
+
+function renderMeals(){
+  const raw=dietData[activeDay];
+  const meals=injectFish(raw,activeDay);
+  document.getElementById('mealC').innerHTML=
+    `<div style="font-size:17px;font-weight:600;margin-bottom:.9rem">${activeDay}</div>`+
+    meals.map(m=>mealCard(m,activeDay)).join('');
+  const h=window.location.hash.replace('#','');
+  if(h){
+    const el=document.getElementById(h);
+    if(el){
+      const det=el.querySelector('details');
+      if(det) det.open=true;
+      setTimeout(()=>el.scrollIntoView({behavior:'smooth',block:'start'}),150);
+    }
+  }
+}
+
+window.addEventListener('load',async()=>{
+  if(window.DB){
+    await DB.loadPrefs();
+    fishChoice=store.get('fishChoice')||'sardines';
+  }
+  renderNutrients();
+  renderDayF();
+  renderFishToggle();
+  renderMeals();
+});
+</script>
+</body>
+</html>

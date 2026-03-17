@@ -1,0 +1,164 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(e=>console.log('SW:',e));});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:600px;margin:0 auto;padding:1.1rem}
+.section-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-hint);margin:1.2rem 0 .5rem}
+.section-label:first-child{margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:.3rem}
+.tile{display:flex;align-items:center;gap:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:11px 13px;text-decoration:none;color:inherit;transition:background .12s;cursor:pointer}
+.tile:hover{background:var(--bg-sec)}
+.tile-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.tile-text .t{font-size:13px;font-weight:600;color:var(--text)}
+.tile-text .s{font-size:10px;color:var(--text-sec);margin-top:1px}
+.today-tile{grid-column:1/-1;background:var(--teal-bg);border-color:var(--teal-bd)}
+.today-tile .tile-text .t{color:var(--teal-lbl)}
+.today-tile .tile-text .s{color:var(--teal-sub)}
+.today-tile .tile-icon{background:var(--teal-badge)}
+.badge-dot{width:7px;height:7px;border-radius:50%;background:#1D9E75;display:inline-block;margin-left:5px;vertical-align:middle}
+footer{text-align:center;font-size:11px;color:var(--text-hint);padding:1.5rem 1rem 2rem}
+:root{
+  --teal-bg:#E1F5EE;--teal-bd:#9FE1CB;--teal-lbl:#085041;--teal-sub:#0F6E56;--teal-badge:#1D9E75;
+}
+</style>
+</head>
+<body>
+<nav>
+  <span style="font-size:13px;color:var(--text-sec)">St. Croix</span>
+  <h1>Wellness</h1>
+  <div id="syncDot" style="width:8px;height:8px;border-radius:50%;background:#d0cec5;flex-shrink:0;cursor:pointer" title="Sync status"></div>
+</nav>
+<div class="wrap">
+
+  <div class="section-label">Today</div>
+  <div class="grid">
+    <a class="tile today-tile" href="today.html">
+      <div class="tile-icon">📋</div>
+      <div class="tile-text">
+        <div class="t">Today's Plan <span class="badge-dot"></span></div>
+        <div class="s">Dashboard · checklist · schedule</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="section-label">Exercise</div>
+  <div class="grid">
+    <a class="tile" href="exercise.html">
+      <div class="tile-icon" style="background:#E1F5EE">🥋</div>
+      <div class="tile-text"><div class="t">Exercise Plan</div><div class="s">Weekly grid · tai chi · yoga</div></div>
+    </a>
+    <a class="tile" href="daily.html">
+      <div class="tile-icon" style="background:#FAECE7">📅</div>
+      <div class="tile-text"><div class="t">Daily Detail</div><div class="s">Step-by-step sessions</div></div>
+    </a>
+    <a class="tile" href="mobility.html">
+      <div class="tile-icon" style="background:#EEEDFE">🧘</div>
+      <div class="tile-text"><div class="t">Mobility</div><div class="s">12-week foam roll & stretch</div></div>
+    </a>
+    <a class="tile" href="progression.html">
+      <div class="tile-icon" style="background:#E6F1FB">📈</div>
+      <div class="tile-text"><div class="t">Progression</div><div class="s">Phase 1–3 plan</div></div>
+    </a>
+  </div>
+
+  <div class="section-label">Nutrition</div>
+  <div class="grid">
+    <a class="tile" href="diet.html">
+      <div class="tile-icon" style="background:#FAEEDA">🥗</div>
+      <div class="tile-text"><div class="t">Meal Plan</div><div class="s">7-day · 1,800 cal/day</div></div>
+    </a>
+    <a class="tile" href="mealprep.html">
+      <div class="tile-icon" style="background:#E1F5EE">🍳</div>
+      <div class="tile-text"><div class="t">Meal Prep</div><div class="s">Sunday 60 min protocol</div></div>
+    </a>
+    <a class="tile" href="ferments.html">
+      <div class="tile-icon" style="background:#FAECE7">🫙</div>
+      <div class="tile-text"><div class="t">Ferments</div><div class="s">6 home fermentation guides</div></div>
+    </a>
+  </div>
+
+  <div class="section-label">Shopping</div>
+  <div class="grid">
+    <a class="tile" href="amazon.html">
+      <div class="tile-icon" style="background:#FAEEDA">📦</div>
+      <div class="tile-text"><div class="t">Amazon List</div><div class="s">Supplements · gear · pantry</div></div>
+    </a>
+    <a class="tile" href="shopping.html">
+      <div class="tile-icon" style="background:#E6F1FB">🛒</div>
+      <div class="tile-text"><div class="t">Local Shopping</div><div class="s">Walk-optimized daily list</div></div>
+    </a>
+  </div>
+
+  <div class="section-label">Health</div>
+  <div class="grid">
+    <a class="tile" href="weight.html">
+      <div class="tile-icon" style="background:#E1F5EE">⚖️</div>
+      <div class="tile-text"><div class="t">Weight</div><div class="s">240 → 212 lbs · 3 months</div></div>
+    </a>
+    <a class="tile" href="heart.html">
+      <div class="tile-icon" style="background:#FAECE7">❤️</div>
+      <div class="tile-text"><div class="t">Heart Health</div><div class="s">Lipids · glucose · cardio</div></div>
+    </a>
+    <a class="tile" href="wellness.html">
+      <div class="tile-icon" style="background:#FAEEDA">💊</div>
+      <div class="tile-text"><div class="t">Wellness</div><div class="s">Supplements · sleep · safety</div></div>
+    </a>
+    <a class="tile" href="travel.html">
+      <div class="tile-icon" style="background:#EEEDFE">✈️</div>
+      <div class="tile-text"><div class="t">Travel Kit</div><div class="s">Month-long supply guide</div></div>
+    </a>
+  </div>
+
+  <div class="section-label">Mind</div>
+  <div class="grid">
+    <a class="tile" href="meditation.html">
+      <div class="tile-icon" style="background:#EEEDFE">🧠</div>
+      <div class="tile-text"><div class="t">Meditation</div><div class="s">10 AM + 1:30 PM sessions</div></div>
+    </a>
+    <a class="tile" href="gratitude.html">
+      <div class="tile-icon" style="background:#E1F5EE">🌅</div>
+      <div class="tile-text"><div class="t">Gratitude</div><div class="s">2-min morning practice</div></div>
+    </a>
+  </div>
+
+</div>
+<footer>St. Croix Wellness · 12-week program</footer>
+
+<script>
+async function updateSyncDot(){
+  const dot=document.getElementById('syncDot');
+  if(!dot||!window.DB) return;
+  const s=DB.getSyncStatus();
+  dot.style.background=!s.online?'#EF9F27':s.pending>0?'#EF9F27':'#1D9E75';
+  dot.title=!s.online?'Offline — changes queued':s.pending>0?`${s.pending} changes syncing...`:'All data synced ✓';
+}
+window.addEventListener('online',updateSyncDot);
+window.addEventListener('offline',updateSyncDot);
+setInterval(updateSyncDot,3000);
+window.addEventListener('load',async()=>{
+  if(window.DB){ await DB.loadPrefs(); updateSyncDot(); }
+});
+</script>
+</body>
+</html>

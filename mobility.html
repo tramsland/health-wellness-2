@@ -1,0 +1,387 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Mobility · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.bullet{display:flex;gap:9px;margin-bottom:6px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:9px 12px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px}
+details[open] summary::after{transform:rotate(180deg)}
+.yt{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:#FF0000;text-decoration:none;background:#fff0f0;border:1px solid #ffd0d0;border-radius:20px;padding:2px 7px;margin-left:6px;white-space:nowrap}
+.yt:hover{background:#ffe0e0}
+.tog-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--border);border-radius:20px;padding:4px 10px;cursor:pointer;user-select:none;margin-bottom:1rem;margin-right:8px}
+.tog-track{width:30px;height:17px;border-radius:20px;position:relative;transition:background .2s;flex-shrink:0}
+.tog-thumb{width:13px;height:13px;border-radius:50%;background:#fff;position:absolute;top:2px;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Mobility</h1>
+  <a href="progression.html" style="font-size:12px;color:#1D9E75">Progression →</a>
+</nav>
+<div class="wrap">
+  <h2>12-Week Mobility Program</h2>
+  <p class="sub">Structured flexibility — from tight to functional in 3 months</p>
+
+  <div style="background:#FAEEDA;border:1px solid #FAC775;border-radius:10px;padding:10px 13px;margin-bottom:1rem">
+    <div style="font-size:12px;font-weight:600;color:#633806;margin-bottom:2px">Add a foam roller to your shopping list</div>
+    <div style="font-size:12px;color:#854F0B;line-height:1.6">Under $20 — the highest ROI recovery tool in this guide. All Phase 1–3 sessions begin with foam rolling. Medium density is ideal for starting out.</div>
+  </div>
+
+  <!-- Roller toggle -->
+  <div class="tog-pill" onclick="toggleRoller()">
+    <span style="font-size:11px;color:var(--text-sec)">Foam roller</span>
+    <div class="tog-track" id="rollerTrack" style="background:#d0cec5">
+      <div class="tog-thumb" id="rollerThumb" style="left:2px"></div>
+    </div>
+    <b id="rollerLbl" style="font-size:11px;color:var(--text-sec)">off</b>
+  </div>
+
+  <!-- Phase selector -->
+  <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:9px 13px;margin-bottom:1rem">
+    <div style="font-size:11px;font-weight:600;color:var(--text-sec);margin-bottom:6px">Current phase — sets foam roll routine on Today + Daily pages</div>
+    <div style="display:flex;gap:7px" id="phaseSelector"></div>
+  </div>
+
+  <!-- Day schedule -->
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px">When to foam roll — weekly schedule</div>
+  <div id="daySchedule" style="margin-bottom:1rem"></div>
+
+  <!-- Phase filter -->
+  <div class="fr" id="phaseF"></div>
+
+  <!-- Open/close all -->
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:.8rem">
+    <button onclick="toggleAll(true)" class="btn">Open all</button>
+    <button onclick="toggleAll(false)" class="btn">Close all</button>
+  </div>
+
+  <!-- Targets -->
+  <div id="targetsC" style="margin-bottom:1.2rem"></div>
+
+  <!-- Phase cards -->
+  <div id="phaseC"></div>
+
+  <!-- Progress note -->
+  <div style="background:#E1F5EE;border:1px solid #9FE1CB;border-radius:12px;padding:12px 14px">
+    <div style="font-size:12px;font-weight:600;color:#085041;margin-bottom:5px">How to measure progress</div>
+    <div style="font-size:12px;color:#0F6E56;line-height:1.8">
+      <b>Week 1:</b> Take baseline photos — forward fold, deep squat, standing rotation, lunge depth.<br>
+      <b>Every 4 weeks:</b> Repeat same photos. Visual comparison is more motivating than any number.<br>
+      <b>Week 12:</b> Dedicated assessment session. Most people see 40–60% improvement across all targets.
+    </div>
+  </div>
+</div>
+
+<script>
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+
+let rollerOn=store.get('rollerOn')==='true';
+let currentPhase=parseInt(store.get('mobilityPhase')||'1');
+
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+};
+
+function yt(q){
+  return `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" class="yt">🎬 Watch</a>`;
+}
+
+const noRollerSubs={
+  'Thoracic spine roll':{n:'Rolled towel thoracic release',d:'Roll a firm towel tightly. Place under mid-back at shoulder blades. Gently extend over it. Move up one hand-width at a time.',yt:'rolled towel thoracic spine extension substitute'},
+  'Thoracic spine roll (extended)':{n:'Rolled towel thoracic release (extended)',d:'Same as above but hold each position for 3–4 full breaths.',yt:'rolled towel thoracic extension hold'},
+  'Thoracic full backbend':{n:'Chair-back thoracic extension',d:'Sit in a firm chair. Place hands behind head. Lean back over the top of the chair back. Hold 2 min.',yt:'chair back thoracic extension backbend'},
+  'Thoracic rotation on roller':{n:'Thread the needle (floor)',d:'On hands and knees, slide one arm under body rotating the upper spine. 5 slow rotations each side.',yt:'thread the needle thoracic rotation floor'},
+  'IT band roll':{n:'Standing IT band stretch + hip circles',d:'Stand on one leg, cross the other behind. Lean away. Hold 30 sec. Follow with 10 slow hip circles each direction.',yt:'IT band stretch standing no roller substitute'},
+  'Glute & piriformis':{n:'Figure-4 stretch on hard chair',d:'Sit on a firm chair. Place right ankle on left knee. Sit tall and lean forward slightly. 45 sec each side.',yt:'figure 4 piriformis stretch chair seated'},
+  'Calf & Achilles':{n:'Step-edge calf drop + self-massage',d:'Stand on a step with heels off the edge. Slowly lower heels below step level. Hold 20 sec. Then massage calf with thumbs.',yt:'calf stretch step edge Achilles self massage'},
+  'Hip flexor roll':{n:'Kneeling hip flexor hold',d:'Deep kneeling lunge. Tuck pelvis under and shift weight forward. Hold 60 sec each side.',yt:'kneeling hip flexor lunge stretch deep hold'},
+  'Lat & upper back':{n:'Doorframe lat stretch',d:'Grip doorframe at shoulder height with one hand. Lean away and slightly rotate. Hold 60 sec each side.',yt:'doorframe lat stretch upper back no equipment'},
+  'Full body sequence':{n:'Full body substitute sequence',d:'Rolled towel thoracic (90s) → standing IT band (60s each) → figure-4 chair glutes (45s each) → kneeling hip flexor (60s each) → doorframe lat (45s each) → step-edge calf (45s each).',yt:'full body mobility routine no foam roller'},
+};
+
+const targets=[
+  {name:'Hip flexors',why:'Tight from sitting. Limits tai chi range of motion. Causes lower back pain.',start:'Cannot lunge comfortably',end:'Deep lunge, upright torso, no discomfort',col:'teal'},
+  {name:'Thoracic spine',why:'Upper back stiffness limits rotation in tai chi and causes shoulder tension.',start:'Limited torso rotation',end:'Full rotation — chin over shoulder both sides',col:'blue'},
+  {name:'Hamstrings',why:'Tight hamstrings tilt the pelvis and cause lower back pain during beach walking.',start:'Cannot reach past mid-shin',end:'Fingertips to floor with straight legs',col:'purple'},
+  {name:'Hip rotation',why:'Critical for single-leg tai chi movements. Weakness leads to knee pain.',start:'Limited inward rotation',end:'Full 45° internal rotation both sides',col:'amber'},
+  {name:'Chest & shoulders',why:'Forward posture closes the chest. Limits overhead tai chi movements.',start:'Hands clasped — elbows bent',end:'Hands clasped — arms straight and lifted freely',col:'coral'},
+  {name:'Ankles',why:'Stiff ankles limit squat depth, balance in tai chi, and beach walking biomechanics.',start:'Heel rises in deep squat',end:'Heels flat, upright torso in deep squat',col:'teal'},
+];
+
+const phases=[
+  {n:1,name:'Foundation',weeks:'Weeks 1–4',col:'teal',
+   goal:'Build the daily habit. Introduce all six targets gently. Foam rolling before every session. Comfortable depth only — no forcing.',
+   foam:[
+     {n:'Thoracic spine roll',dur:'60 sec',yt:'thoracic spine foam rolling tutorial'},
+     {n:'IT band roll',dur:'60 sec each side',yt:'IT band foam roller technique'},
+     {n:'Glute & piriformis',dur:'45 sec each side',yt:'glute piriformis foam roller massage'},
+     {n:'Calf & Achilles',dur:'45 sec each side',yt:'calf foam rolling technique Achilles'},
+   ],
+   stretches:[
+     {n:'90/90 hip stretch',dur:'2 min each side',d:'Both legs bent at 90°. Sit tall, breathe. Week 1: sit upright. Week 4: fold forward 2–3 inches.',yt:'90 90 hip stretch tutorial mobility'},
+     {n:'Cat-Cow spinal wave',dur:'2 min',d:'5 counts each direction. Feel each vertebra moving.',yt:'cat cow spinal mobility yoga'},
+     {n:'Standing hip flexor lunge',dur:'90 sec each side',d:'Back knee down, torso upright. Shift weight forward gently.',yt:'hip flexor lunge stretch tutorial'},
+     {n:'Doorway chest opener',dur:'60 sec',d:'Forearms on frame, lean through opening.',yt:'doorway chest opener stretch posture'},
+     {n:'Seated hamstring reach',dur:'90 sec each side',d:'Hinge from hips, NOT rounding lower back. Use strap if needed.',yt:'seated hamstring stretch hinge technique'},
+     {n:'Ankle circles + calf stretch',dur:'60 sec each side',d:'10 circles each direction then heel-down calf stretch.',yt:'ankle mobility circles calf stretch'},
+   ]},
+  {n:2,name:'Deepen',weeks:'Weeks 5–8',col:'blue',
+   goal:'Increase hold times and depth. Introduce loaded stretching with resistance bands. Longer holds work deep fascia, not just muscle.',
+   foam:[
+     {n:'Thoracic roll (extended)',dur:'90 sec',yt:'thoracic foam rolling extended hold'},
+     {n:'Hip flexor roll',dur:'60 sec each side',yt:'hip flexor foam rolling face down'},
+     {n:'Lat & upper back',dur:'60 sec each side',yt:'lat foam rolling upper back side lying'},
+     {n:'Thoracic rotation on roller',dur:'45 sec each side',yt:'thoracic rotation foam roller side lying'},
+   ],
+   stretches:[
+     {n:'Deep 90/90 with forward fold',dur:'3 min each side',d:'Fold forward over front shin. 3 full minutes = works the joint capsule.',yt:'deep 90 90 hip stretch forward fold'},
+     {n:'Banded hip flexor stretch',dur:'2 min each side',d:'Band around hip, anchored low. Step into lunge. Traction on the hip joint.',yt:'banded hip flexor stretch resistance band'},
+     {n:'Thread the needle',dur:'90 sec each side',d:'On hands and knees, slide one arm under body. Let shoulder and ear rest on floor.',yt:'thread the needle thoracic rotation stretch'},
+     {n:'Pigeon pose (full)',dur:'3 min each side',d:'From downward dog, bring knee toward same-side wrist. Fold forward.',yt:'pigeon pose full yin yoga tutorial'},
+     {n:'Seated thoracic rotation with band',dur:'2 min each side',d:'Band anchored to one side, rotate away then use band to assist back.',yt:'seated thoracic rotation resistance band'},
+     {n:'Wall hamstring stretch',dur:'2 min each side',d:'Lie near doorway, one leg up the wall. Scoot closer as flexibility improves.',yt:'wall hamstring stretch legs up doorway'},
+   ]},
+  {n:3,name:'Integrate',weeks:'Weeks 9–12',col:'purple',
+   goal:'Translate mobility gains into functional movement. Longer holds. Week 12: full assessment comparing directly to week 1.',
+   foam:[
+     {n:'Full body sequence',dur:'8–10 min',yt:'full body foam rolling routine sequence'},
+     {n:'Thoracic full backbend',dur:'2 min',yt:'thoracic backbend foam roller spine extension'},
+   ],
+   stretches:[
+     {n:'Half-split progression',dur:'3 min each side',d:'From lunge, slide front foot forward until deep hamstring stretch. Fold over front leg.',yt:'half split progression hamstring flexibility'},
+     {n:'Deep squat hold with band',dur:'3 min',d:'Hold band anchored at chest height. Sink into deep squat, heels flat.',yt:'deep squat hold ankle mobility band assisted'},
+     {n:'Thoracic rotation assessment',dur:'—',d:'Stand feet shoulder-width, arms crossed. Rotate and see how far behind you can see. Document with photo. Compare to week 1.',yt:'thoracic rotation assessment standing test'},
+     {n:'Full pigeon into mermaid',dur:'4 min each side',d:'From pigeon, reach back for the back foot. Adds quad to full hip rotation position.',yt:'pigeon to mermaid pose quad hip stretch'},
+     {n:'World\'s Greatest Stretch',dur:'90 sec each side',d:'Lunge, front foot outside same-side hand. Rotate inside arm to ceiling. Straighten front leg for hamstring. Return to lunge. Hits all 6 targets in one movement.',yt:'worlds greatest stretch full body mobility'},
+   ]},
+];
+
+const dayScheduleData=[
+  {day:'Monday',foam:true,note:'Before tai chi — thoracic + IT band priority'},
+  {day:'Tuesday',foam:false,note:'Beach walk day — no foam roll needed'},
+  {day:'Wednesday',foam:true,note:'Before tai chi + strength — full sequence'},
+  {day:'Thursday',foam:false,note:'Yin yoga day — stretching replaces foam roll'},
+  {day:'Friday',foam:true,note:'Before full tai chi flow — most important roll day'},
+  {day:'Saturday',foam:true,note:'Before long walk — calves + IT band priority'},
+  {day:'Sunday',foam:false,note:'Rest day — gentle self-massage only'},
+];
+
+let activePhase='All';
+
+function syncRollerUI(){
+  document.getElementById('rollerTrack').style.background=rollerOn?'#1D9E75':'#d0cec5';
+  document.getElementById('rollerThumb').style.left=rollerOn?'15px':'2px';
+  document.getElementById('rollerLbl').textContent=rollerOn?'on':'off';
+  document.getElementById('rollerLbl').style.color=rollerOn?'#1D9E75':'var(--text-sec)';
+}
+
+async function toggleRoller(){
+  rollerOn=!rollerOn;
+  if(window.DB) await DB.savePref('rollerOn',rollerOn);
+  else store.set('rollerOn',rollerOn);
+  syncRollerUI();
+  renderPhases();
+}
+
+function renderPhaseSelector(){
+  document.getElementById('phaseSelector').innerHTML=[1,2,3].map(n=>
+    `<button class="btn${currentPhase===n?' active':''}" onclick="setCurrentPhase(${n},this)">Phase ${n}</button>`
+  ).join('');
+}
+
+async function setCurrentPhase(n,btn){
+  currentPhase=n;
+  if(window.DB) await DB.savePref('mobilityPhase',n);
+  else store.set('mobilityPhase',n);
+  document.querySelectorAll('#phaseSelector .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function renderDaySchedule(){
+  document.getElementById('daySchedule').innerHTML=
+    `<div style="background:#fff;border:1px solid var(--border);border-radius:10px;overflow:hidden">`+
+    dayScheduleData.map(d=>{
+      const bg=d.foam?'#E1F5EE':'var(--bg-card)';
+      const tc=d.foam?'#085041':'var(--text-sec)';
+      const badge=d.foam
+        ?`<span style="background:#1D9E75;color:#04342C;font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">foam roll</span>`
+        :`<span style="background:var(--bg-sec);color:var(--text-hint);font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">skip</span>`;
+      return `<div style="display:grid;grid-template-columns:80px 90px 1fr;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border-light);background:${bg};align-items:center">
+        <a href="daily.html" style="font-size:12px;font-weight:600;color:${tc};text-decoration:none">${d.day}</a>
+        ${badge}
+        <div style="font-size:11px;color:${d.foam?'#0F6E56':'var(--text-hint)'};line-height:1.4">${d.note}</div>
+      </div>`;
+    }).join('')+`</div>`;
+}
+
+function renderPhaseF(){
+  const opts=['All','Phase 1','Phase 2','Phase 3'];
+  document.getElementById('phaseF').innerHTML=opts.map(o=>
+    `<button class="btn${o===activePhase?' active':''}" onclick="setPhaseFilter('${o}',this)">${o}</button>`
+  ).join('');
+}
+
+function setPhaseFilter(p,btn){
+  activePhase=p;
+  document.querySelectorAll('#phaseF .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTargets();
+  renderPhases();
+}
+
+function toggleAll(open){
+  document.querySelectorAll('#phaseC details, #targetsC details').forEach(d=>d.open=open);
+}
+
+function renderTargets(){
+  if(activePhase!=='All'){document.getElementById('targetsC').innerHTML='';return;}
+  document.getElementById('targetsC').innerHTML=
+    `<div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:7px">6 targets — week 1 vs week 12</div>`+
+    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:7px">`+
+    targets.map(t=>{
+      const c=C[t.col]||C.teal;
+      return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:9px;padding:10px 12px">
+        <div style="font-size:12px;font-weight:500;color:${c.lbl};margin-bottom:2px">${t.name}</div>
+        <div style="font-size:10px;color:${c.sub};line-height:1.4;margin-bottom:5px">${t.why}</div>
+        <div style="font-size:10px;color:${c.sub}"><b>Wk 1:</b> ${t.start}</div>
+        <div style="font-size:10px;color:${c.lbl};margin-top:2px"><b>Wk 12:</b> ${t.end}</div>
+      </div>`;
+    }).join('')+`</div>`;
+}
+
+function getRollerExercise(f){
+  if(rollerOn) return f;
+  const sub=noRollerSubs[f.n];
+  if(!sub) return f;
+  return {...f,n:sub.n,d:sub.d,yt:sub.yt,isSub:true};
+}
+
+function renderPhases(){
+  const list=activePhase==='All'?phases:phases.filter(p=>`Phase ${p.n}`===activePhase);
+  document.getElementById('phaseC').innerHTML=list.map(ph=>{
+    const c=C[ph.col]||C.teal;
+
+    const foamItems=ph.foam.map(f=>{
+      const ex=getRollerExercise(f);
+      return `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:7px 0;border-bottom:1px solid ${c.bd}">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:2px">
+            <span style="font-size:12px;font-weight:500;color:${c.lbl}">${ex.n}</span>
+            ${ex.isSub?`<span style="font-size:9px;background:#FAEEDA;color:#633806;padding:1px 6px;border-radius:20px;border:1px solid #FAC775">substitute</span>`:''}
+            ${yt(ex.yt)}
+          </div>
+          <div style="font-size:10px;color:${c.sub}">${f.dur}</div>
+          ${ex.d?`<div style="font-size:11px;color:${c.sub};line-height:1.5;margin-top:2px">${ex.d}</div>`:''}
+        </div>
+      </div>`;
+    }).join('');
+
+    const stretchItems=ph.stretches.map(s=>`
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:7px 0;border-bottom:1px solid ${c.bd}">
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:2px">
+            <span style="font-size:12px;font-weight:500;color:${c.lbl}">${s.n}</span>
+            ${yt(s.yt)}
+          </div>
+          <div style="font-size:10px;color:${c.sub}">${s.dur}</div>
+          <div style="font-size:11px;color:${c.sub};line-height:1.5;margin-top:2px">${s.d}</div>
+        </div>
+      </div>`).join('');
+
+    return `
+    <div style="background:#fff;border:1px solid ${c.bd};border-radius:12px;margin-bottom:11px;overflow:hidden">
+      <div style="background:${c.bg};padding:12px 14px;border-bottom:1px solid ${c.bd}">
+        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:3px">
+          <span style="background:${c.badge};color:${c.bt};font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px">Phase ${ph.n} · ${ph.weeks}</span>
+          <span style="font-size:15px;font-weight:600;color:${c.lbl}">${ph.name}</span>
+        </div>
+        <div style="font-size:12px;color:${c.sub};line-height:1.5">${ph.goal}</div>
+      </div>
+      <div style="padding:12px 14px">
+        <details style="margin-bottom:8px">
+          <summary style="background:var(--bg-sec);border-radius:8px;padding:8px 11px">
+            <span style="font-size:12px;font-weight:500;color:var(--text)">Foam rolling (before session)${!rollerOn?' · substitutes':''} · ${ph.foam.length} exercises</span>
+          </summary>
+          <div style="margin-top:6px">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+              <button onclick="toggleSection(this)" data-open="false" class="btn" style="font-size:10px;padding:2px 9px">Show all</button>
+            </div>
+            <div class="section-items">${foamItems}</div>
+          </div>
+        </details>
+        <details>
+          <summary style="background:${c.bg};border-radius:8px;padding:8px 11px;border:1px solid ${c.bd}">
+            <span style="font-size:12px;font-weight:500;color:${c.lbl}">Stretching & mobility (after session) · ${ph.stretches.length} exercises</span>
+          </summary>
+          <div style="margin-top:6px">
+            <div style="display:flex;justify-content:flex-end;margin-bottom:4px">
+              <button onclick="toggleSection(this)" data-open="false" class="btn" style="font-size:10px;padding:2px 9px">Show all</button>
+            </div>
+            <div class="section-items">${stretchItems}</div>
+          </div>
+        </details>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleSection(btn){
+  const open=btn.dataset.open==='false';
+  const wrap=btn.nextElementSibling;
+  wrap.style.display=open?'block':'none';
+  btn.dataset.open=open?'true':'false';
+  btn.textContent=open?'Hide all':'Show all';
+}
+
+window.addEventListener('load',async()=>{
+  if(window.DB){
+    await DB.loadPrefs();
+    rollerOn=store.get('rollerOn')==='true';
+    currentPhase=parseInt(store.get('mobilityPhase')||'1');
+  }
+  syncRollerUI();
+  renderPhaseSelector();
+  renderDaySchedule();
+  renderPhaseF();
+  renderTargets();
+  renderPhases();
+});
+</script>
+</body>
+</html>

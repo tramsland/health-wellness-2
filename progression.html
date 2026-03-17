@@ -1,0 +1,343 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Progression · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.bullet{display:flex;gap:9px;margin-bottom:7px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:9px 12px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px}
+details[open] summary::after{transform:rotate(180deg)}
+.mchk{width:16px;height:16px;border-radius:4px;border:1.5px solid #d0cec5;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.mchk.on{background:#1D9E75;border-color:#1D9E75}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Progression</h1>
+  <a href="weight.html" style="font-size:12px;color:#1D9E75">Weight →</a>
+</nav>
+<div class="wrap">
+  <h2>12-Week Progression Plan</h2>
+  <p class="sub">Foundation → Build → Consolidate</p>
+
+  <div class="g3" id="overviewC"></div>
+  <div class="fr" id="phaseF"></div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:.8rem">
+    <button onclick="toggleAll(true)" class="btn">Open all</button>
+    <button onclick="toggleAll(false)" class="btn">Close all</button>
+  </div>
+
+  <div id="timelineC" style="margin-bottom:1.2rem"></div>
+  <div id="phaseDetail"></div>
+
+  <div style="background:#EEEDFE;border:1px solid #CECBF6;border-radius:12px;padding:12px 14px">
+    <div style="font-size:13px;font-weight:600;color:#3C3489;margin-bottom:8px">After week 12 — Phase 4 preview</div>
+    <div id="phase4C"></div>
+  </div>
+</div>
+
+<script>
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+
+let milestoneState={};
+
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+};
+
+const phases=[
+  {n:1,name:'Foundation',weeks:'Weeks 1–4',col:'teal',
+   mantra:'Show up every day. Intensity is irrelevant.',
+   goal:'The body and mind are adapting to entirely new stimuli. The goal is not transformation yet — the goal is establishing habits so deeply they become identity.',
+   nutrition:{cal:'1,800 cal/day',target:'8–10 lbs lost',note:'Strict 1,800 cal. No cycling. Establish the baseline. Weigh in Tuesday mornings only.',protein:'135g/day minimum'},
+   exercise:[
+     {area:'Tai chi',change:'Learn the core sequence. Repetition over new moves. 30 min.'},
+     {area:'Beach walk',change:'Zone 2 only — HR 97–114 bpm. Slow down if needed.'},
+     {area:'Yoga',change:'Follow plan exactly. No pushing past comfort in Yin yoga.'},
+     {area:'Strength',change:'Bodyweight only until bands arrive. Master form first.'},
+     {area:'Pool',change:'Thursday intervals: 6 rounds (not 8). Build up slowly.'},
+     {area:'Bands',change:'Week 2: begin pull-aparts and rows only. Light band. 2 sets.'},
+   ],
+   milestones:['Completed all 7 ginger drinks in one week','Beach walk felt noticeably easier than week 1','Recognised Wave Hands Like Clouds without thinking about the steps','Fermented cucumbers ready and tasted great','Slept through the night more than 4 nights in a week','3+ lbs lost by end of week 4'],
+   watch:[
+     {w:'Heat exhaustion signs',a:'Stop immediately. Shade, coconut water, rest. Reduce intensity next day.'},
+     {w:'Knee or foot pain after walking',a:'Rest 48 hours. Reduce walk distance by 30% for one week.'},
+     {w:'Constantly hungry at 1,800 cal',a:'Increase vegetables and fermented cabbage. Drink 300ml water before each meal.'},
+     {w:'Missing 2+ consecutive days',a:'Day 1 back: ginger drink + 20 min walk only. Day 2: full routine.'},
+   ]},
+  {n:2,name:'Build',weeks:'Weeks 5–8',col:'blue',
+   mantra:'The habits are set. Now make them harder.',
+   goal:'The body has adapted to Phase 1. Continuing at the same level produces diminishing returns. Phase 2 systematically increases volume, resistance, and complexity.',
+   nutrition:{cal:'Calorie cycling begins',target:'8–9 lbs lost (cumulative 16–19)',note:'1,600 cal on band/strength days. 1,800 on other days. 1,900 on Sunday refeed.',protein:'140g/day'},
+   exercise:[
+     {area:'Tai chi',change:'Extend to 40 min. Add Single Whip and Repulse Monkey fully.'},
+     {area:'Beach walk',change:'Add 2 × 5-min brisk intervals per walk. Track distance.'},
+     {area:'Yoga',change:'Friday Nadi Shodhana: 15 full rounds. Thursday Yin: 3–4 min holds.'},
+     {area:'Strength',change:'All 8 Wednesday exercises at 3 sets. Move to medium band on squats and rows.'},
+     {area:'Pool',change:'Thursday: 8 full intervals. Tuesday: add 5 min water jogging.'},
+     {area:'New',change:'Every other Friday afternoon: second band circuit replaces yoga.'},
+   ],
+   milestones:['Completed full Friday tai chi flow without pausing','Beach walk distance noticeably increased at same time','Moved to medium band on at least 2 exercises','Nadi Shodhana 15 rounds without losing the count','Someone commented on a visible change in appearance','16–19 lbs total lost by end of week 8'],
+   watch:[
+     {w:'Weight plateau weeks 5–6',a:'Normal and expected. Check measurements and photos. Do not reduce calories further.'},
+     {w:'Excessive muscle soreness',a:'Reduce to 2 sets for one week. Increase foam rolling to 8 min.'},
+     {w:'Hunger on 1,600-cal days',a:'Front-load protein at breakfast — suppresses hunger most effectively.'},
+     {w:'Motivation dip around week 6',a:'Very common. Re-read week 1 journal entries, look at week 1 photos. Book a massage.'},
+   ]},
+  {n:3,name:'Consolidate',weeks:'Weeks 9–12',col:'purple',
+   mantra:'Peak intensity for this cycle. Earn the next chapter.',
+   goal:'Phase 3 pushes to the edge of what is sustainable for month 3, consolidates the gains, and prepares for a maintenance week before Phase 4.',
+   nutrition:{cal:'Advanced calorie cycling',target:'8–9 lbs lost (cumulative 24–28 lbs)',note:'1,600 cal on both band days. 1,750 on walk/pool days. 1,850 on yoga days. 1,950 Sunday refeed.',protein:'145g/day'},
+   exercise:[
+     {area:'Tai chi',change:'Extend to 45 min. Add Brush Knee and Push forms. Optional Sunday beach session.'},
+     {area:'Beach walk',change:'Interval protocol: 3 min brisk / 1 min fast × 6. Total 48 min.'},
+     {area:'Yoga',change:'Full 45-min Friday always. Add 5-min pranayama to end of every morning tai chi.'},
+     {area:'Strength',change:'Optional 3rd session: Sunday afternoon 20-min lighter circuit.'},
+     {area:'Pool',change:'Thursday: 10 intervals + 8 min water jogging. Tuesday: add timed 100m swim.'},
+     {area:'Mobility',change:'Phase 3 full expression. World\'s Greatest Stretch as daily warm-up.'},
+   ],
+   milestones:['25+ lbs lost from starting weight','Tai chi full sequence from memory, both sides, without pausing','Deep squat with heels flat (or significantly closer than week 1)','Timed swim improving week to week','Gratitude practice takes under 90 seconds — items collected during the day','You feel fundamentally different getting out of bed in the morning'],
+   watch:[
+     {w:'Overtraining: persistent fatigue, declining performance, poor sleep',a:'Take a full 4-day deload immediately. Reduce all intensity 50%.'},
+     {w:'3-month weight loss plateau',a:'Expected. Phase 4 starts with 2-week maintenance phase to reset metabolism.'},
+     {w:'Joint soreness accumulation',a:'Increase Yin yoga to 45 min. Schedule a sports massage in week 11.'},
+     {w:'High motivation but also fatigue (week 10–11)',a:'Protect sleep above all else. Sleep quality is worth more than any additional training session.'},
+   ]},
+];
+
+const timeline=[
+  {wk:'Week 1',event:'Start. Baseline photos, weight, measurements. First ginger drink.',col:'#1D9E75'},
+  {wk:'Week 2',event:'Bands arrive. Begin pull-aparts and rows. Light band only.',col:'#1D9E75'},
+  {wk:'Week 4',event:'Phase 1 complete. Weigh in. Repeat baseline photos.',col:'#0F6E56'},
+  {wk:'Week 5',event:'Phase 2 begins. Calorie cycling starts. Extend tai chi to 40 min.',col:'#378ADD'},
+  {wk:'Week 6',event:'Expected plateau. Trust the process. Check measurements, not just scale.',col:'#185FA5'},
+  {wk:'Week 8',event:'Phase 2 complete. Target 16–19 lbs lost. 4-week mobility photos.',col:'#0C447C'},
+  {wk:'Week 9',event:'Phase 3 begins. Advanced calorie cycling. Timed swim benchmark.',col:'#7F77DD'},
+  {wk:'Week 11',event:'Sports massage or bodywork session — pre-emptive recovery.',col:'#534AB7'},
+  {wk:'Week 12',event:'Full assessment. All metrics. All mobility targets. Design Phase 4. Celebrate.',col:'#3C3489'},
+];
+
+const phase4=[
+  {t:'2-week maintenance reset (weeks 13–14)',d:'Increase to 2,000–2,100 cal/day. Reduce intensity 30%. This metabolic reset makes the next deficit more effective.'},
+  {t:'New 12-week Phase 4 program',d:'Designed for who you are at week 12 — jogging intervals, heavier band resistance, more complex tai chi forms, advanced pranayama.'},
+  {t:'Phase 4 weight target',d:'By week 12 you should be near 212 lbs. Phase 4 target is 200 lbs — a sustainable 12-lb loss over 3 more months.'},
+  {t:'Identity shift',d:'By week 12 you are no longer someone trying to get healthy. You are someone who does tai chi on the beach, eats intentionally, and ferments food.'},
+];
+
+let activePhase='All';
+
+function renderOverview(){
+  document.getElementById('overviewC').innerHTML=phases.map(p=>{
+    const c=C[p.col]||C.teal;
+    return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:12px;padding:11px 13px">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap">
+        <span style="background:${c.badge};color:${c.bt};font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px">Phase ${p.n}</span>
+        <span style="font-size:10px;color:${c.sub}">${p.weeks}</span>
+      </div>
+      <div style="font-size:14px;font-weight:600;color:${c.lbl};margin-bottom:3px">${p.name}</div>
+      <div style="font-size:11px;color:${c.sub};font-style:italic">"${p.mantra}"</div>
+    </div>`;
+  }).join('');
+}
+
+function renderPhaseF(){
+  const opts=['All','Phase 1','Phase 2','Phase 3'];
+  document.getElementById('phaseF').innerHTML=opts.map(o=>
+    `<button class="btn${o===activePhase?' active':''}" onclick="setPhase('${o}',this)">${o}</button>`
+  ).join('');
+}
+
+function setPhase(p,btn){
+  activePhase=p;
+  document.querySelectorAll('#phaseF .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTimeline();
+  renderPhaseDetail();
+}
+
+function toggleAll(open){
+  document.querySelectorAll('#phaseDetail details').forEach(d=>d.open=open);
+}
+
+function renderTimeline(){
+  if(activePhase!=='All'){document.getElementById('timelineC').innerHTML='';return;}
+  document.getElementById('timelineC').innerHTML=
+    `<div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px">Timeline</div>`+
+    `<div style="padding-left:16px;border-left:2px solid var(--border)">`+
+    timeline.map(e=>`
+      <div style="display:flex;align-items:flex-start;gap:9px;margin-bottom:9px;margin-left:-9px">
+        <div style="width:14px;height:14px;border-radius:50%;background:${e.col};flex-shrink:0;margin-top:2px;border:2px solid #fff;box-shadow:0 0 0 2px ${e.col}"></div>
+        <div>
+          <span style="font-size:11px;font-weight:600;color:${e.col}">${e.wk} </span>
+          <span style="font-size:12px;color:var(--text-sec)">${e.event}</span>
+        </div>
+      </div>`).join('')+`</div>`;
+}
+
+function renderPhaseDetail(){
+  const list=activePhase==='All'?phases:phases.filter(p=>`Phase ${p.n}`===activePhase);
+  document.getElementById('phaseDetail').innerHTML=list.map(ph=>{
+    const c=C[ph.col]||C.teal;
+
+    const exRows=ph.exercise.map(e=>`
+      <div style="display:grid;grid-template-columns:90px 1fr;gap:7px;padding:6px 0;border-bottom:1px solid ${c.bd};font-size:11px">
+        <div style="font-weight:600;color:${c.lbl}">${e.area}</div>
+        <div style="color:${c.sub};line-height:1.5">${e.change}</div>
+      </div>`).join('');
+
+    const doneCount=ph.milestones.filter((_,i)=>milestoneState[`p${ph.n}-m${i}`]).length;
+
+    const mlItems=ph.milestones.map((m,i)=>{
+      const key=`p${ph.n}-m${i}`;
+      const done=!!milestoneState[key];
+      return `<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--border-light);cursor:pointer" onclick="toggleMilestone('${key}',this)">
+        <div class="mchk${done?' on':''}" id="mchk-${key}">
+          ${done?'<svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5l2.5 2.5 5-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}
+        </div>
+        <div style="font-size:12px;color:${done?'#aaa':'var(--text-sec)'};text-decoration:${done?'line-through':'none'};line-height:1.4">${m}</div>
+      </div>`;
+    }).join('');
+
+    const wItems=ph.watch.map(w=>`
+      <div style="background:#fff;border:1px solid #F5C4B3;border-radius:8px;margin-bottom:6px;overflow:hidden">
+        <details>
+          <summary style="padding:8px 11px">
+            <div style="flex:1;font-size:12px;font-weight:500;color:#712B13">${w.w}</div>
+          </summary>
+          <div style="padding:0 11px 9px;border-top:1px solid #F5C4B3">
+            <div style="font-size:12px;color:#993C1D;line-height:1.6;margin-top:7px">${w.a}</div>
+          </div>
+        </details>
+      </div>`).join('');
+
+    return `
+    <div style="background:#fff;border:1px solid ${c.bd};border-radius:12px;margin-bottom:11px;overflow:hidden">
+      <div style="background:${c.bg};padding:12px 14px;border-bottom:1px solid ${c.bd}">
+        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:3px">
+          <span style="background:${c.badge};color:${c.bt};font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px">Phase ${ph.n} · ${ph.weeks}</span>
+          <span style="font-size:15px;font-weight:600;color:${c.lbl}">${ph.name}</span>
+        </div>
+        <div style="font-size:12px;color:${c.sub};line-height:1.5;margin-bottom:4px">${ph.goal}</div>
+        <div style="font-style:italic;font-size:11px;color:${c.sub}">"${ph.mantra}"</div>
+      </div>
+      <div style="padding:12px 14px">
+        <div style="background:${c.bg};border:1px solid ${c.bd};border-radius:9px;padding:10px 12px;margin-bottom:11px">
+          <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">Nutrition</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:6px">
+            <div><div style="font-size:10px;color:${c.sub};margin-bottom:1px">Calories</div><div style="font-size:12px;font-weight:600;color:${c.lbl}">${ph.nutrition.cal}</div></div>
+            <div><div style="font-size:10px;color:${c.sub};margin-bottom:1px">Target loss</div><div style="font-size:12px;font-weight:600;color:${c.lbl}">${ph.nutrition.target}</div></div>
+            <div><div style="font-size:10px;color:${c.sub};margin-bottom:1px">Protein</div><div style="font-size:12px;font-weight:600;color:${c.lbl}">${ph.nutrition.protein}</div></div>
+          </div>
+          <div style="font-size:11px;color:${c.sub};line-height:1.5">${ph.nutrition.note}</div>
+        </div>
+        <details style="margin-bottom:8px">
+          <summary style="background:var(--bg-sec);border-radius:8px">
+            <span style="font-size:12px;font-weight:500;color:var(--text)">Exercise changes this phase</span>
+          </summary>
+          <div style="background:var(--bg-sec);border-radius:0 0 8px 8px;padding:4px 11px 8px">${exRows}</div>
+        </details>
+        <details style="margin-bottom:8px">
+          <summary style="background:${c.bg};border-radius:8px;border:1px solid ${c.bd}">
+            <span style="font-size:12px;font-weight:500;color:${c.lbl}">Milestones</span>
+            <span style="font-size:10px;color:${c.sub};margin-left:auto;margin-right:8px" id="ml-badge-p${ph.n}">${doneCount}/${ph.milestones.length}</span>
+          </summary>
+          <div style="padding:4px 0" id="ml-p${ph.n}">${mlItems}</div>
+        </details>
+        <details>
+          <summary style="background:#FAECE7;border-radius:8px;border:1px solid #F5C4B3">
+            <span style="font-size:12px;font-weight:500;color:#712B13">Watch for — and what to do</span>
+          </summary>
+          <div style="padding:8px 0">${wItems}</div>
+        </details>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function toggleMilestone(key,row){
+  milestoneState[key]=!milestoneState[key];
+  if(window.DB){
+    await DB.saveMilestone(key,milestoneState[key]);
+  } else {
+    store.set('milestones',JSON.stringify(milestoneState));
+  }
+  const done=milestoneState[key];
+  const chk=document.getElementById('mchk-'+key);
+  if(chk){
+    chk.classList.toggle('on',done);
+    chk.innerHTML=done?'<svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5l2.5 2.5 5-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';
+  }
+  const label=row.querySelector('div:last-child');
+  if(label){label.style.color=done?'#aaa':'var(--text-sec)';label.style.textDecoration=done?'line-through':'none';}
+  const ph=parseInt(key[1]);
+  const phData=phases[ph-1];
+  const doneCount=phData.milestones.filter((_,i)=>milestoneState[`p${ph}-m${i}`]).length;
+  const badge=document.getElementById(`ml-badge-p${ph}`);
+  if(badge) badge.textContent=`${doneCount}/${phData.milestones.length}`;
+}
+
+function renderPhase4(){
+  document.getElementById('phase4C').innerHTML=phase4.map(p=>`
+    <div class="bullet">
+      <div class="dot" style="background:#534AB7"></div>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:#3C3489">${p.t}</div>
+        <div style="font-size:12px;color:#534AB7;line-height:1.5;margin-top:1px">${p.d}</div>
+      </div>
+    </div>`).join('');
+}
+
+async function initProgression(){
+  if(window.DB){
+    milestoneState=await DB.loadMilestones();
+  } else {
+    try{milestoneState=JSON.parse(store.get('milestones')||'{}')}catch(e){}
+  }
+  renderOverview();
+  renderPhaseF();
+  renderTimeline();
+  renderPhaseDetail();
+  renderPhase4();
+}
+
+window.addEventListener('load', initProgression);
+</script>
+</body>
+</html>

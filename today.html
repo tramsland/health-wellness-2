@@ -1,0 +1,398 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Today · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:9px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:.9rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:.9rem}
+.metric{background:var(--bg-sec);border-radius:8px;padding:9px 11px}
+.metric-l{font-size:11px;color:var(--text-sec);margin-bottom:2px}
+.metric-v{font-size:20px;font-weight:600}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.bullet{display:flex;gap:8px;margin-bottom:5px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:9px 12px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s}
+details[open] summary::after{transform:rotate(180deg)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Today</h1>
+  <span id="nav-date" style="font-size:11px;color:var(--text-hint)"></span>
+</nav>
+<div class="wrap">
+  <div style="display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px;margin-bottom:.8rem">
+    <div>
+      <h2 id="dayTitle">—</h2>
+      <div class="sub" id="dateStr" style="margin-bottom:0"></div>
+    </div>
+    <div style="background:var(--bg-sec);border-radius:8px;padding:6px 12px;text-align:center">
+      <div style="font-size:20px;font-weight:600;color:#1D9E75" id="pctEl">0%</div>
+      <div style="font-size:10px;color:var(--text-sec)">day done</div>
+    </div>
+  </div>
+
+  <div class="fr" id="dayBtns"></div>
+  <div class="g2" id="exSummary"></div>
+  <div class="g3" id="mealSummary"></div>
+  <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-sec);margin-bottom:6px" id="mobilityLabel"></div>
+  <div id="mobilityCard"></div>
+  <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-sec);margin-bottom:6px">Exercise detail</div>
+  <div id="exDetail"></div>
+  <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-sec);margin-bottom:6px;margin-top:4px">Meditation</div>
+  <div id="medDetail"></div>
+
+  <details class="card" style="padding:0;overflow:hidden;margin-bottom:9px">
+    <summary style="padding:10px 13px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:13px;font-weight:500">Daily checklist</span>
+        <span id="checkBadge" style="background:#E1F5EE;color:#085041;font-size:10px;font-weight:600;padding:1px 7px;border-radius:20px">0/27</span>
+      </div>
+    </summary>
+    <div id="checkList" style="padding:0 4px 6px"></div>
+  </details>
+
+  <details class="card" style="padding:0;overflow:hidden">
+    <summary style="padding:10px 13px"><span style="font-size:13px;font-weight:500">Full day schedule</span></summary>
+    <div id="scheduleList" style="padding:4px 12px 10px"></div>
+  </details>
+</div>
+
+<script>
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+  rest:{bg:'#f5f4ef',bd:'#e5e3db',lbl:'#555',sub:'#888',badge:'#d0cec5',bt:'#555'},
+};
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+
+let bandsOn=store.get('bandsOn')==='true';
+let viewDay=DAYS[new Date().getDay()];
+const todayDate=new Date().toISOString().slice(0,10);
+let checkState={};
+
+async function initChecks(){
+  if(window.DB){
+    checkState=await DB.loadChecks(todayDate);
+  } else {
+    try{checkState=JSON.parse(store.get('checks_'+todayDate)||'{}')}catch(e){}
+  }
+  render();
+  renderChecklist();
+}
+
+async function saveChecks(){
+  if(window.DB){
+    await DB.saveChecks(todayDate,checkState);
+  } else {
+    store.set('checks_'+todayDate,JSON.stringify(checkState));
+  }
+}
+
+// ── DATA ──────────────────────────────────────────────────────
+const exercise={
+  Sunday:{
+    am:{title:'Meditation walk + qigong',dur:'35 min',col:'blue',cues:['Seated morning meditation 10 min','Slow beach walk — breathe in 3 steps, out 3 steps · 20 min','Closing qigong — hands over lower belly · 5 min']},
+    pm:{title:'Full rest & recovery',dur:'Optional',col:'rest',cues:['Gentle self-massage — feet and calves · 10 min','Legs up the wall · 10 min','Sunday journaling — 3 things · 10 min']}
+  },
+  Monday:{
+    am:{title:'Tai chi — Yang style foundation',dur:'35 min',col:'teal',cues:['Foam rolling 5 min','Warm-up qigong 5 min','Commencing form 5 min','Ward Off · Roll Back · Press · Push 10 min','Wave Hands Like Clouds 8 min','Closing + standing meditation 7 min']},
+    pm:{title:'Hatha yoga + box breathing',dur:'40 min',col:'purple',cues:['Cat-Cow → Downward Dog 7 min','Warrior I + II 8 min','Seated forward fold 5 min','Supine twist 4 min','Savasana 3 min','Box breathing 10 rounds 10 min']}
+  },
+  Tuesday:{
+    am:{title:'Meditative beach walk',dur:'45 min',col:'blue',cues:['Set intention before stepping onto sand','Easy warm-up 8 min → 4 brisk intervals 25 min','Cool-down breath walk — 4 steps in · 4 out · 10 min','Target HR: 97–114 bpm (Zone 2)']},
+    pm:{title:'Pool swim — easy laps',dur:'30 min',col:'amber',cues:['Water warm-up 5 min','Easy freestyle laps 15 min','Water walking waist-deep 7 min','Float and breathe 3 min']}
+  },
+  Wednesday:{
+    am:{title:'Tai chi — build & deepen',dur:'40 min',col:'teal',cues:['Foam rolling 5 min','Qigong shake-out 5 min','Full Monday sequence from memory 10 min','Single Whip × 6 each side 8 min','Repulse Monkey × 6 steps 8 min','Cloud Hands × 10 + closing 9 min']},
+    pm:{title:'Bodyweight / band strength',dur:'30–40 min',col:'coral',cues:['Mobility warm-up 5 min','Main circuit 20–30 min','Cool-down stretch 5 min']}
+  },
+  Thursday:{
+    am:{title:'Yin yoga — deep release',dur:'35 min',col:'purple',cues:['Arrive in stillness 3 min','Butterfly pose 5 min','Dragon pose — 3 min each side 6 min','Sleeping Swan — 3 min each side 6 min','Caterpillar 5 min','Supported fish 5 min','Savasana 5 min']},
+    pm:{title:'Pool intervals + water aerobics',dur:'35 min',col:'amber',cues:['Easy warm-up laps 5 min','8 × (swim 2 min / rest 1 min) 16 min','Water jogging — chest deep 7 min','Cool-down float 7 min']}
+  },
+  Friday:{
+    am:{title:'Tai chi full flow on the beach',dur:'45 min',col:'teal',cues:['Foam rolling 5 min','Standing qigong (Ba Duan Jin) 5 min','Full sequence 20 min','Freestyle exploration 10 min','Mindful beach walk 10 min']},
+    pm:{title:'Yoga flow + Nadi Shodhana',dur:'45 min',col:'purple',cues:['Modified Sun Salutation × 4 rounds 10 min','Warrior sequence both sides 8 min','Tree pose 5 min','Floor sequence 7 min','Nadi Shodhana 10–15 rounds 15 min']}
+  },
+  Saturday:{
+    am:{title:'Long meditative beach walk',dur:'60 min',col:'blue',cues:['No phone · no music · set intention','Easy pace first 25 min (Zone 2)','Pick up pace 20 min','Cool-down + week reflection 10 min']},
+    pm:{title:'Swim + stretch / band mobility',dur:'30–45 min',col:'amber',cues:['Relaxed swim 20 min','Poolside stretch or band mobility 10–25 min']}
+  },
+};
+
+const meals={
+  Sunday:{b:'Mindful oatmeal ritual',l:'Leftover bowl + fermented cabbage + ACV dressing',s:'Green tea + walnuts + pumpkin seeds',d:'Seaweed & egg drop soup'},
+  Monday:{b:'Oatmeal power bowl — coconut water · flaxseed · walnuts · fruit',l:'Quinoa & black bean bowl + fermented cabbage (cold)',s:'Fruit + walnut + pumpkin seed mix',d:'Miso egg & veggie stir-fry + seaweed'},
+  Tuesday:{b:'Savory oats + poached egg + fermented cabbage',l:'Black bean soup + ACV drizzle + walnuts',s:'Papaya + pumpkin seeds + seaweed',d:'Quinoa stuffed peppers + nutritional yeast'},
+  Wednesday:{b:'Overnight oats + stewed banana (prep night before)',l:'Quinoa tabbouleh + fermented cabbage',s:'Hard-boiled egg + walnuts + fruit',d:'Egg fried quinoa + miso drizzle (off heat)'},
+  Thursday:{b:'Light egg scramble + turmeric greens + nutritional yeast',l:'Sweet potato + black bean bowl + fermented cabbage',s:'Pineapple + sunflower + pumpkin seeds',d:'Healing miso seaweed soup + quinoa + poached egg'},
+  Friday:{b:'Quinoa porridge + full seed mix (flax · sunflower · pumpkin · walnuts)',l:'Big probiotic salad + 2 eggs + ACV dressing + nutritional yeast',s:'Matcha-mango smoothie bowl + seeds',d:'Black bean & beet tacos + miso-lime crema + fermented cabbage'},
+  Saturday:{b:'Weekend egg feast + avocado + fermented cabbage + fruit plate',l:'Market veg & quinoa healing soup + miso + ACV',s:'Tropical recovery plate + coconut water',d:'Black bean · quinoa & beet patties + fermented slaw'},
+};
+
+const meditation={
+  Sunday:{am:null,mid:null,afternoon:{title:'Yoga nidra — weekly restoration',dur:'20 min',note:'Lie flat after lunch. Deep rest before afternoon reflection.'}},
+  Monday:{am:{title:'Gratitude + ginger ritual',dur:'5 min',note:'Write 3 specific items while ginger steeps.'},mid:{title:'Single-point concentration (Trataka)',dur:'7 min',note:'Before your first deep work block.'},afternoon:{title:'Body scan + box breathing',dur:'20 min',note:'1:30 PM. Inhale 4 – hold 4 – exhale 4 – hold 4.'}},
+  Tuesday:{am:{title:'Gratitude + ginger ritual',dur:'5 min',note:'Collect one item from yesterday\'s beach walk.'},mid:{title:'4-7-8 breathing + intention',dur:'7 min',note:'Inhale 4 – hold 7 – exhale 8. Activates vagus nerve.'},afternoon:{title:'Breath counting (Anapana)',dur:'20 min',note:'Count each exhale 1–10. Return without judgment.'}},
+  Wednesday:{am:{title:'Gratitude + ginger ritual',dur:'5 min',note:'Note something specific from this morning\'s tai chi.'},mid:{title:'Open awareness meditation',dur:'7 min',note:'Let awareness expand. No single focus.'},afternoon:{title:'Yoga nidra',dur:'20 min',note:'Body part rotation. Approach the hypnagogic edge.'}},
+  Thursday:{am:{title:'Gratitude + ginger ritual',dur:'5 min',note:'Yin yoga morning — ginger reduces joint stiffness.'},mid:{title:'Box breathing + beach visualization',dur:'10 min',note:'5 rounds box breathing then 5 min at your beach in your mind.'},afternoon:{title:'Loving-kindness (Metta)',dur:'20 min',note:'Self → loved one → neutral person → all beings.'}},
+  Friday:{am:{title:'Gratitude + ginger ritual',dur:'5 min',note:'Biggest exercise day. Set an intention for tai chi flow.'},mid:{title:'Single-point concentration',dur:'7 min',note:'Before your most important work block.'},afternoon:{title:'Yoga nidra',dur:'20 min',note:'Recovery before afternoon yoga + Nadi Shodhana.'}},
+  Saturday:{am:{title:'Gratitude + ginger ritual',dur:'5 min',note:'Slower morning. Sit outside. More generous with ginger.'},mid:null,afternoon:{title:'Gentle body scan',dur:'10 min',note:'Post-swim. Let the water\'s effect settle.'}},
+};
+
+const checks=[
+  '500ml water on waking (before ginger drink)',
+  'Ginger-lemon-turmeric morning drink',
+  'Gratitude — 3 specific written items',
+  '1 tbsp ground flaxseed in food',
+  '2 tbsp nutritional yeast',
+  'Fermented cabbage (cold) at a meal',
+  'Miso off-heat (not boiled)',
+  'Pumpkin seeds in evening snack or dinner',
+  'Green tea × 3 cups',
+  'Morning exercise session completed',
+  'Afternoon exercise session completed',
+  'Mid-morning meditation (10 AM)',
+  'Midday restoration (1:30 PM)',
+  'Protein eaten first at every meal',
+  'Water 300ml before each meal',
+  '— Atorvastatin (breakfast)',
+  '— CoQ10 ubiquinol (breakfast)',
+  '— D3 + K2 (breakfast)',
+  '— Fish oil 2g (breakfast)',
+  '— Psyllium husk 5g (10 AM · 2hrs from amlodipine)',
+  '— Valsartan (lunch)',
+  '— Amlodipine (lunch)',
+  '— Plant sterols 2g (lunch)',
+  '— Creatine 3–5g (afternoon)',
+  '— Magnesium glycinate (before bed)',
+  'Chamomile tea evening',
+  'In bed by 10:00 PM',
+];
+
+const schedule=[
+  {time:'On waking',name:'Water + electrolytes',detail:'500ml water + pinch sea salt before anything else',col:'blue'},
+  {time:'6:00 AM',name:'Ginger-lemon drink',detail:'Hot water · ginger · lemon · turmeric · black pepper',col:'teal'},
+  {time:'6:05 AM',name:'Gratitude (3 items)',detail:'Write while ginger steeps. Specific. One body/health item.',col:'purple'},
+  {time:'6:30 AM',name:'Morning exercise',detail:'See session card above',col:'teal'},
+  {time:'7:15 AM',name:'Breakfast + supplements',detail:'~450 cal · protein first · <b>Atorvastatin · CoQ10 ubiquinol · D3+K2 · Fish oil</b> — take with eggs + avocado (fat-soluble). If oats-only breakfast, move these four to lunch.',col:'amber',meds:true},
+  {time:'10:00 AM',name:'Psyllium husk',detail:'5g in large glass of water · must be 2+ hrs after amlodipine · 2+ hrs before next amlodipine dose',col:'teal',meds:true},
+  {time:'10:00 AM',name:'Mid-morning meditation',detail:'20 min away from workspace',col:'purple'},
+  {time:'12:30 PM',name:'Lunch + medications',detail:'~500 cal · protein first · fermented cabbage cold · <b>Valsartan · Amlodipine · Plant sterols 2g</b>. On oats-only breakfast days also take <b>Atorvastatin · CoQ10 · D3+K2 · Fish oil</b> here.',col:'blue',meds:true},
+  {time:'1:30 PM',name:'Midday restoration',detail:'20 min Yoga Nidra or breathing practice',col:'purple'},
+  {time:'3:30 PM',name:'Snack + creatine',detail:'Pre-portioned seed bag + 1 piece fruit · ~200 cal · <b>Creatine 3–5g</b> in water or green tea',col:'amber',meds:true},
+  {time:'5:00 PM',name:'Afternoon exercise',detail:'See session card above',col:'coral'},
+  {time:'6:30 PM',name:'Dinner',detail:'~500–550 cal · <b>B12 sublingual 1,000mcg — Thursdays only (weekly dose)</b>',col:'blue'},
+  {time:'9:00 PM',name:'Magnesium + chamomile',detail:'<b>Magnesium glycinate 200mg (wks 1–2) → 300–400mg (wk 3+)</b> · 1 cup chamomile · monitor BP first 2 weeks',col:'purple',meds:true},
+  {time:'9:30 PM',name:'Wind-down',detail:'No screens · light reading · legs up the wall 5 min',col:'rest'},
+  {time:'10:00 PM',name:'Sleep',detail:'Same time every night including weekends',col:'rest'},
+];
+
+// ── FOAM ROLL ─────────────────────────────────────────────────
+const foamDays=['Monday','Wednesday','Friday','Saturday'];
+const foamByPhase={
+  1:['Thoracic spine roll · 60 sec','IT band · 60 sec each side','Glute & piriformis · 45 sec each side','Calf & Achilles · 45 sec each side'],
+  2:['Thoracic roll extended · 90 sec','Hip flexor roll · 60 sec each side','Lat & upper back · 60 sec each side','Thoracic rotation on roller · 45 sec each side'],
+  3:['Full body sequence · 8–10 min','Thoracic full backbend · 2 min'],
+};
+
+// ── RENDER ────────────────────────────────────────────────────
+function render(){
+  const d=viewDay;
+  const today=DAYS[new Date().getDay()];
+  const ex=exercise[d];
+  const m=meals[d];
+  const med=meditation[d];
+  const rollerOn=store.get('rollerOn')==='true';
+  const mobPhase=parseInt(store.get('mobilityPhase')||'1');
+
+  document.getElementById('dayTitle').textContent=d;
+  document.getElementById('dateStr').textContent=d===today
+    ?new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}):d;
+  document.getElementById('nav-date').textContent=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'});
+
+  document.getElementById('dayBtns').innerHTML=DAYS.map(day=>
+    `<button class="btn${day===d?' active':''}" onclick="switchDay('${day}')">${day.slice(0,3)}</button>`
+  ).join('');
+
+  document.getElementById('exSummary').innerHTML=[
+    {label:'6:30 AM · Morning',s:ex.am,bg:'#E1F5EE',bd:'#9FE1CB',tc:'#085041',sc:'#0F6E56'},
+    {label:'5:00 PM · Afternoon',s:ex.pm,bg:'#FAECE7',bd:'#F5C4B3',tc:'#712B13',sc:'#993C1D'},
+  ].map(({label,s,bg,bd,tc,sc})=>`
+    <div style="background:${bg};border:1px solid ${bd};border-radius:10px;padding:10px 12px">
+      <div style="font-size:10px;font-weight:600;color:${sc};text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${label}</div>
+      <div style="font-size:13px;font-weight:500;color:${tc}">${s.title}</div>
+      <div style="font-size:11px;color:${sc}">${s.dur}</div>
+    </div>`).join('');
+
+  const daySlug=d.toLowerCase();
+  document.getElementById('mealSummary').innerHTML=[
+    {label:'Breakfast',v:m.b,anchor:'breakfast'},
+    {label:'Lunch',v:m.l,anchor:'lunch'},
+    {label:'Dinner',v:m.d,anchor:'dinner'},
+  ].map(({label,v,anchor})=>`
+    <a href="diet.html#${daySlug}-${anchor}" style="text-decoration:none">
+    <div style="background:var(--bg-sec);border-radius:8px;padding:8px 10px;cursor:pointer">
+      <div style="font-size:10px;color:var(--text-sec);margin-bottom:2px">${label} <span style="color:#1D9E75;font-size:9px">→ recipe</span></div>
+      <div style="font-size:11px;font-weight:500;color:var(--text);line-height:1.4">${v}</div>
+    </div></a>`).join('');
+
+  // Mobility card
+  const hasFoam=foamDays.includes(d);
+  const mobilityLabel=document.getElementById('mobilityLabel');
+  const mobilityCard=document.getElementById('mobilityCard');
+  if(hasFoam){
+    mobilityLabel.textContent='Mobility warm-up';
+    const items=(foamByPhase[mobPhase]||foamByPhase[1]).map(item=>
+      `<div style="display:flex;gap:7px;margin-bottom:4px">
+        <div style="width:5px;height:5px;border-radius:50%;background:#1D9E75;flex-shrink:0;margin-top:6px"></div>
+        <div style="font-size:11px;color:#0F6E56">${item}${!rollerOn?' <span style="font-size:9px;background:#FAEEDA;color:#633806;padding:1px 5px;border-radius:10px">sub</span>':''}</div>
+      </div>`).join('');
+    mobilityCard.innerHTML=`<div style="background:#E1F5EE;border:1px solid #9FE1CB;border-radius:10px;padding:10px 12px;margin-bottom:7px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-size:11px;font-weight:500;color:#085041">Phase ${mobPhase} · ${rollerOn?'foam roller':'substitutes'}</span>
+        <a href="mobility.html" style="font-size:10px;color:#1D9E75;text-decoration:none">Full guide →</a>
+      </div>${items}</div>`;
+  } else {
+    mobilityLabel.textContent='';
+    mobilityCard.innerHTML='';
+  }
+
+  document.getElementById('exDetail').innerHTML=[
+    {label:'6:30 AM',s:ex.am},{label:'5:00 PM',s:ex.pm}
+  ].map(({label,s})=>{
+    const c=C[s.col]||C.rest;
+    const cues=s.cues.map(cu=>`
+      <div class="bullet"><div class="dot" style="background:${c.badge}"></div>
+      <div style="font-size:11px;color:${c.sub};line-height:1.4">${cu}</div></div>`).join('');
+    return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:10px;padding:10px 12px;margin-bottom:7px">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
+        <span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${label}</span>
+        <span style="font-size:10px;color:${c.sub};font-weight:600;text-transform:uppercase;letter-spacing:.04em">${s.dur}</span>
+      </div>
+      <div style="font-size:13px;font-weight:500;color:${c.lbl};margin-bottom:6px">${s.title}</div>
+      ${cues}</div>`;
+  }).join('');
+
+  const medSlots=[
+    {label:'Morning 6:00 AM',m:med.am},
+    {label:'10:00 AM',m:med.mid},
+    {label:'1:30 PM',m:med.afternoon},
+  ];
+  document.getElementById('medDetail').innerHTML=medSlots.map(({label,m})=>{
+    if(!m) return `<div style="background:var(--bg-sec);border-radius:8px;padding:7px 11px;margin-bottom:6px;font-size:11px;color:var(--text-sec)">${label}: rest day</div>`;
+    const c=C.purple;
+    return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:9px;padding:9px 11px;margin-bottom:6px">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+        <span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${label}</span>
+        <span style="font-size:10px;color:${c.sub}">${m.dur}</span>
+      </div>
+      <div style="font-size:12px;font-weight:500;color:${c.lbl};margin-bottom:2px">${m.title}</div>
+      <div style="font-size:11px;color:${c.sub};line-height:1.4">${m.note}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('scheduleList').innerHTML=schedule.map(r=>{
+    const c=C[r.col]||C.rest;
+    const medBg=r.meds?`background:${c.bg};`:'';
+    return `<div style="display:grid;grid-template-columns:68px 1fr;gap:7px;padding:7px 0;border-bottom:1px solid var(--border-light);${medBg}align-items:start">
+      <span style="font-size:10px;font-weight:600;color:${c.sub};padding-top:2px">${r.time}</span>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:${c.lbl}">${r.name}${r.meds?`<span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:1px 6px;border-radius:20px;margin-left:5px">meds</span>`:''}</div>
+        <div style="font-size:10px;color:${c.sub};line-height:1.5;margin-top:1px">${r.detail}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderChecklist(){
+  const done=Object.values(checkState).filter(Boolean).length;
+  const pct=Math.round((done/checks.length)*100);
+  document.getElementById('pctEl').textContent=pct+'%';
+  document.getElementById('checkBadge').textContent=done+'/'+checks.length;
+  document.getElementById('checkList').innerHTML=checks.map((item,i)=>{
+    const isDone=!!checkState[i];
+    const isMed=item.startsWith('—');
+    return `<div style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid var(--border-light);cursor:pointer;${isMed?'background:#f8f7ff':''}" onclick="toggleCheck(${i})">
+      <div id="chk-${i}" style="width:16px;height:16px;border-radius:4px;border:1.5px solid ${isDone?'#1D9E75':'#d0cec5'};background:${isDone?'#1D9E75':'transparent'};flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s">
+        ${isDone?'<svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5l2.5 2.5 5-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}
+      </div>
+      <div style="font-size:12px;color:${isDone?'#aaa':isMed?'#534AB7':'var(--text-sec)'};text-decoration:${isDone?'line-through':'none'};line-height:1.4">${item}</div>
+    </div>`;
+  }).join('');
+}
+
+async function toggleCheck(i){
+  checkState[i]=!checkState[i];
+  await saveChecks();
+  const isDone=checkState[i];
+  const el=document.getElementById('chk-'+i);
+  if(el){
+    el.style.background=isDone?'#1D9E75':'transparent';
+    el.style.borderColor=isDone?'#1D9E75':'#d0cec5';
+    el.innerHTML=isDone?'<svg width="9" height="7" viewBox="0 0 9 7" fill="none"><path d="M1 3.5l2.5 2.5 5-5" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>':'';
+  }
+  const parent=el?.parentElement;
+  if(parent){
+    const label=parent.querySelector('div:last-child');
+    if(label){label.style.textDecoration=isDone?'line-through':'none';label.style.color=isDone?'#aaa':checkState[i]?.toString().startsWith?.('—')?'#534AB7':'var(--text-sec)';}
+  }
+  const done=Object.values(checkState).filter(Boolean).length;
+  const pct=Math.round((done/checks.length)*100);
+  document.getElementById('pctEl').textContent=pct+'%';
+  document.getElementById('checkBadge').textContent=done+'/'+checks.length;
+}
+
+function switchDay(day){
+  viewDay=day;
+  render();
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+window.addEventListener('load',async()=>{
+  if(window.DB){
+    await DB.loadPrefs();
+    bandsOn=store.get('bandsOn')==='true';
+  }
+  await initChecks();
+});
+</script>
+</body>
+</html>

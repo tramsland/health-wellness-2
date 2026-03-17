@@ -1,0 +1,291 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Heart Health · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.bullet{display:flex;gap:9px;margin-bottom:7px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:9px 12px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px}
+details[open] summary::after{transform:rotate(180deg)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Heart Health</h1>
+  <a href="wellness.html" style="font-size:12px;color:#1D9E75">Wellness →</a>
+</nav>
+<div class="wrap">
+  <h2>Heart Health & Metabolic</h2>
+  <p class="sub">Cardio progression · Lipid-optimizing diet · Diabetes prevention</p>
+
+  <div style="background:#FAECE7;border:1px solid #F5C4B3;border-radius:10px;padding:10px 13px;margin-bottom:1rem">
+    <div style="font-size:12px;font-weight:600;color:#712B13;margin-bottom:2px">Get a baseline blood panel before starting</div>
+    <div style="font-size:12px;color:#993C1D;line-height:1.6">Fasting lipid panel (LDL/HDL/triglycerides) + apoB + fasting glucose + HbA1c + fasting insulin. Without a baseline you cannot measure improvement. Repeat at week 8 and week 12.</div>
+  </div>
+
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:7px">6 cardiometabolic targets</div>
+  <div id="targetsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:7px;margin-bottom:1.2rem"></div>
+
+  <div style="background:#EEEDFE;border:1px solid #CECBF6;border-radius:10px;padding:10px 13px;margin-bottom:1.1rem">
+    <div style="font-size:12px;font-weight:600;color:#3C3489;margin-bottom:4px">ApoB — the most important lipid marker</div>
+    <div style="font-size:12px;color:#534AB7;line-height:1.7">ApoB tracks LDL particle <i>number</i> more precisely than LDL-C. Everything in this plan that lowers LDL also lowers apoB. To target it more aggressively: Berberine 500mg 3×/day (⚠️ doctor approval required — interacts with atorvastatin + amlodipine) · Plant sterols 2g/day · Fish oil 2g EPA+DHA daily. Goal: apoB under 80 mg/dL.</div>
+  </div>
+
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px">Cardio progression — 3 phases</div>
+  <div style="font-size:11px;color:var(--text-sec);margin-bottom:.8rem">Weekly cardio minutes: 140 → 195 → 250. Zone 2 is the foundation — HDL rises most in response to total aerobic volume.</div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:.8rem">
+    <button onclick="toggleAll(true)" class="btn">Open all</button>
+    <button onclick="toggleAll(false)" class="btn">Close all</button>
+  </div>
+
+  <div id="cardioPhases"></div>
+
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:7px;margin-top:.5rem">Medication interactions — valsartan · atorvastatin · amlodipine</div>
+  <div id="interactionsC" style="margin-bottom:1.1rem"></div>
+
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:7px">Foods to add — not currently in plan</div>
+  <div id="newFoods"></div>
+
+  <div style="background:#FAECE7;border:1px solid #F5C4B3;border-radius:12px;padding:12px 14px;margin-bottom:1rem">
+    <div style="font-size:12px;font-weight:600;color:#712B13;margin-bottom:7px">Eliminate completely</div>
+    <div id="eliminateList"></div>
+  </div>
+
+  <div style="background:#E1F5EE;border:1px solid #9FE1CB;border-radius:12px;padding:12px 14px">
+    <div style="font-size:12px;font-weight:600;color:#085041;margin-bottom:6px">Realistic improvement timeline</div>
+    <div id="timelineC"></div>
+  </div>
+</div>
+
+<script>
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+};
+
+const targets=[
+  {label:'LDL cholesterol',goal:'Under 100 mg/dL',current:'Likely borderline high',how:'Soluble fiber + plant sterols + reduce sat fat',col:'coral'},
+  {label:'HDL cholesterol',goal:'Above 60 mg/dL',current:'Typically low in sedentary overweight men',how:'Sustained aerobic exercise + olive oil + walnuts + fish',col:'teal'},
+  {label:'Triglycerides',goal:'Under 100 mg/dL',current:'Likely elevated at current weight',how:'Zone 2 cardio + omega-3s + cut refined carbs',col:'amber'},
+  {label:'ApoB',goal:'Under 80 mg/dL',current:'Get baseline blood test',how:'LDL interventions + plant sterols + fish oil',col:'purple'},
+  {label:'Fasting glucose',goal:'Under 100 mg/dL',current:'Pre-diabetes range likely at BMI 32+',how:'Zone 2 cardio + low glycemic diet + weight loss',col:'blue'},
+  {label:'Blood pressure',goal:'Under 120/80 mmHg',current:'On valsartan + amlodipine — monitor closely',how:'Continue medications + cardio + magnesium (monitored) + weight loss',col:'teal'},
+];
+
+const cardioPhases=[
+  {phase:1,weeks:'Wks 1–4',name:'Zone 2 Foundation',col:'teal',hrZone:'97–114 bpm',mins:140,
+   sessions:[
+    {day:'Tue',type:'Beach walk',dur:'45 min',detail:'Zone 2 entire walk. Slow down if HR climbs above 114 bpm. Sand increases effort ~30% vs pavement.'},
+    {day:'Thu',type:'Pool intervals (intro)',dur:'35 min',detail:'6 intervals: 2 min moderate / 1 min easy. Only above-Zone-2 session in Phase 1.'},
+    {day:'Sat',type:'Long Zone 2 walk',dur:'60 min',detail:'Longest Zone 2 session of the week. Duration matters more than speed for lipid metabolism.'},
+  ]},
+  {phase:2,weeks:'Wks 5–8',name:'Build Volume + HIIT',col:'blue',hrZone:'Zone 2: 97–114 · Zone 3: 115–130 · Zone 4: 138–155',mins:195,
+   sessions:[
+    {day:'Tue',type:'Interval beach walk',dur:'50 min',detail:'5 min warm-up → 5 × (5 min Zone 3 / 2 min Zone 2) → 5 min cool-down.'},
+    {day:'Thu',type:'Pool HIIT',dur:'40 min',detail:'8 intervals: 60 sec hard (Zone 4) / 90 sec easy. True HIIT — most evidence-backed protocol for raising HDL.'},
+    {day:'Sat',type:'Long Zone 2 walk',dur:'60 min',detail:'Pure Zone 2 — no intervals today. Foundation of triglyceride reduction.'},
+    {day:'Sun',type:'Easy swim or walk (optional)',dur:'20–30 min',detail:'Zone 1 only — under 97 bpm. Active recovery, not training.'},
+  ]},
+  {phase:3,weeks:'Wks 9–12',name:'Peak Cardio',col:'purple',hrZone:'Zone 2: 97–114 · Zone 3: 115–130 · Zone 4: 138–155',mins:250,
+   sessions:[
+    {day:'Tue',type:'Progressive interval walk',dur:'55 min',detail:'6 × (5 min Zone 3 / 90 sec Zone 2). Weeks 11–12: substitute 1 interval with 60-sec jog if joints allow.'},
+    {day:'Thu',type:'Peak pool HIIT',dur:'45 min',detail:'10 intervals: 60 sec hard / 90 sec easy. Then 8 min water jogging.'},
+    {day:'Sat',type:'Long Zone 2 walk + pool cool-down',dur:'75 min total',detail:'60 min Zone 2 walk + 15 min easy pool cool-down.'},
+    {day:'Sun',type:'Active recovery',dur:'30 min',detail:'Zone 1 only. By Phase 3 this feels like a necessary part of the week.'},
+  ]},
+];
+
+const interactions=[
+  {severity:'high',label:'⚠️ Significant',drug:'Atorvastatin + Berberine',detail:'Both inhibit CYP3A4. Berberine slows atorvastatin metabolism, raising blood levels higher than prescribed. Increases risk of muscle pain (myopathy) and in rare cases muscle breakdown (rhabdomyolysis).',action:'Do not take berberine while on atorvastatin without explicit doctor guidance.'},
+  {severity:'high',label:'⚠️ Significant',drug:'Amlodipine + Berberine',detail:'Amlodipine is also metabolized by CYP3A4. Berberine raises amlodipine blood levels, potentially causing excessive BP lowering, dizziness, flushing, or ankle swelling.',action:'Same conclusion — avoid berberine without medical supervision.'},
+  {severity:'high',label:'⚠️ Significant',drug:'Valsartan + High potassium intake',detail:'Valsartan (an ARB) raises serum potassium. The plan includes daily coconut water, bananas, and avocado — all high in potassium. Very high combined intake could push potassium to unsafe levels.',action:'Limit coconut water to 1 bottle (500ml) per day. Get potassium checked on your baseline blood panel.'},
+  {severity:'high',label:'⚠️ Significant',drug:'Valsartan + Ibuprofen',detail:'NSAIDs including ibuprofen reduce the effectiveness of valsartan and add stress to the kidneys when combined with ARBs.',action:'Use paracetamol/acetaminophen as your first-line pain reliever. Reserve ibuprofen for situations where paracetamol is insufficient.'},
+  {severity:'moderate',label:'🟡 Monitor',drug:'Amlodipine + Magnesium glycinate',detail:'Magnesium has mild blood pressure-lowering effects. Combined with amlodipine this is usually fine and potentially beneficial, but monitor for dizziness or lightheadedness.',action:'Start at 200mg magnesium glycinate before bed and increase to 300–400mg after 1 week if no dizziness. Check BP weekly in the first month.'},
+  {severity:'moderate',label:'🟡 Monitor',drug:'Valsartan + Magnesium',detail:'Additive blood pressure lowering. Same consideration as amlodipine + magnesium above.',action:'Same — start low, monitor BP.'},
+  {severity:'moderate',label:'🟡 Monitor',drug:'Amlodipine + Psyllium husk',detail:'Psyllium husk can reduce absorption of amlodipine if taken at the same time, as the fibre binds to the drug in the gut.',action:'Always take psyllium husk at least 2 hours away from amlodipine. Take amlodipine with lunch. Take psyllium at 10 AM.'},
+  {severity:'low',label:'✅ Safe — add this',drug:'Atorvastatin + CoQ10',detail:'Statins deplete CoQ10, which can cause muscle fatigue and soreness. CoQ10 ubiquinol softgel supplementation directly addresses this. No interaction risk.',action:'Add CoQ10 ubiquinol softgel 100–200mg daily with a fatty meal (breakfast). Strongly recommended given your atorvastatin use.'},
+  {severity:'low',label:'✅ Safe',drug:'All three medications + Omega-3 fish oil',detail:'Fish oil at 2g EPA+DHA/day is safe with valsartan, atorvastatin, and amlodipine. At doses above 4g/day fish oil has mild blood-thinning effects — stay at 2g.',action:'Continue as planned. 2g EPA+DHA daily is both safe and beneficial for your lipid profile.'},
+  {severity:'low',label:'✅ Safe',drug:'All three medications + Plant sterols',detail:'Plant sterols 2g/day have no known interactions with any of your three medications. They work in the gut and are not systemically absorbed.',action:'Safe to add. Take with your largest meal of the day.'},
+];
+
+const newFoods=[
+  {n:'Fatty fish — sardines or salmon (2×/week)',why:'EPA+DHA raise HDL and lower triglycerides more effectively than any plant food. Most significant gap in current plan.',dose:'2 × 100–150g servings/week · Tue dinner + Sat lunch',col:'teal'},
+  {n:'Psyllium husk powder (daily)',why:'Synergistic with oat beta-glucan for LDL reduction. 5–10g/day produces clinically meaningful results within 4 weeks.',dose:'1 tsp (5g) in water at 10 AM · 2 hours away from amlodipine',col:'blue'},
+  {n:'Beets (2–3×/week)',why:'Dietary nitrates improve endothelial function and HDL particle effectiveness. Betalain antioxidants reduce LDL oxidation.',dose:'150–200g weekly — already in Saturday patties',col:'coral'},
+  {n:'Plant sterol supplement (2g/day)',why:'Blocks cholesterol absorption in the intestine. 2g/day reduces LDL by 8–10% independently of diet. No food interactions.',dose:'With the largest meal of the day · safe with all medications',col:'amber'},
+  {n:'CoQ10 ubiquinol softgel (100–200mg daily)',why:'Atorvastatin depletes CoQ10, causing muscle fatigue sometimes mistaken for exercise soreness. Softgel (oil-suspended) form is 2–4× more bioavailable than powder capsules.',dose:'With fatty breakfast (eggs + avocado) · safe with all medications',col:'teal'},
+  {n:'Berberine (500mg 3×/day)',why:'Most evidence-backed plant compound for glucose, triglycerides, LDL and apoB. However interacts significantly with atorvastatin and amlodipine via CYP3A4.',dose:'⚠️ Doctor approval required — CYP3A4 interaction with atorvastatin + amlodipine',col:'coral'},
+];
+
+const eliminate=[
+  {item:'Fruit juice of any kind',why:'Concentrated fructose without fiber — directly raises triglycerides'},
+  {item:'Refined grains (white bread, white rice)',why:'Rapid glucose spike → insulin surge → triglyceride synthesis'},
+  {item:'Trans fats (partially hydrogenated oils)',why:'Raises LDL and lowers HDL simultaneously'},
+  {item:'Excess saturated fat (processed meats)',why:'Primary dietary driver of LDL elevation'},
+  {item:'Added sugar beyond occasional raw honey',why:'Fructose → triglycerides in the liver'},
+  {item:'Alcohol — especially beer and sweet cocktails',why:'Directly raises triglycerides and disrupts sleep which worsens insulin resistance'},
+];
+
+const timeline=[
+  {period:'Weeks 1–4',detail:'Triglycerides begin dropping. Fasting blood glucose improves. Blood pressure often starts to normalize.',col:'teal'},
+  {period:'Weeks 5–8',detail:'HDL begins rising. LDL starts dropping. Energy levels noticeably higher. Waist measurement reducing.',col:'blue'},
+  {period:'Weeks 9–12',detail:'Full lipid transformation. Many men see LDL drop 20–30 points, HDL rise 5–10 points, triglycerides halve. ApoB improves in parallel.',col:'purple'},
+];
+
+const sevColors={
+  high:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D'},
+  moderate:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B'},
+  low:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56'},
+};
+
+function toggleAll(open){
+  document.querySelectorAll('#cardioPhases details').forEach(d=>d.open=open);
+}
+
+function renderTargets(){
+  document.getElementById('targetsGrid').innerHTML=targets.map(t=>{
+    const c=C[t.col]||C.teal;
+    return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:9px;padding:9px 11px">
+      <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px">${t.label}</div>
+      <div style="font-size:12px;font-weight:600;color:${c.lbl};margin-bottom:2px">${t.goal}</div>
+      <div style="font-size:10px;color:${c.sub};margin-bottom:3px">${t.current}</div>
+      <div style="font-size:10px;color:${c.lbl};font-style:italic;line-height:1.4">${t.how}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderCardioPhases(){
+  document.getElementById('cardioPhases').innerHTML=cardioPhases.map(ph=>{
+    const c=C[ph.col]||C.teal;
+    const sessionCards=ph.sessions.map(s=>`
+      <div style="background:#fff;border:1px solid ${c.bd};border-radius:8px;margin-bottom:6px;overflow:hidden">
+        <details>
+          <summary style="padding:8px 11px">
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap">
+                <span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${s.day}</span>
+                <span style="background:${c.bg};color:${c.lbl};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;border:1px solid ${c.bd}">${s.dur}</span>
+              </div>
+              <div style="font-size:12px;font-weight:500;color:${c.lbl}">${s.type}</div>
+            </div>
+          </summary>
+          <div style="padding:0 11px 10px;border-top:1px solid ${c.bd}">
+            <div style="font-size:12px;color:${c.sub};line-height:1.6;margin-top:8px">${s.detail}</div>
+          </div>
+        </details>
+      </div>`).join('');
+    return `
+    <div style="background:#fff;border:1px solid ${c.bd};border-radius:12px;margin-bottom:10px;overflow:hidden">
+      <div style="background:${c.bg};padding:11px 14px;border-bottom:1px solid ${c.bd}">
+        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:3px">
+          <span style="background:${c.badge};color:${c.bt};font-size:11px;font-weight:600;padding:2px 9px;border-radius:20px">Phase ${ph.phase} · ${ph.weeks}</span>
+          <span style="font-size:14px;font-weight:600;color:${c.lbl}">${ph.name}</span>
+          <span style="font-size:11px;color:${c.sub};margin-left:auto">${ph.mins} min/wk</span>
+        </div>
+        <div style="background:${c.badge};color:${c.bt};font-size:10px;font-weight:500;padding:3px 9px;border-radius:20px;display:inline-block;margin-top:4px">HR: ${ph.hrZone}</div>
+      </div>
+      <div style="padding:11px 14px">${sessionCards}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderInteractions(){
+  document.getElementById('interactionsC').innerHTML=
+    `<div style="font-size:11px;color:var(--text-sec);margin-bottom:8px;line-height:1.5">Based on valsartan · atorvastatin · amlodipine. Always confirm with your prescribing doctor before adding any supplement.</div>`+
+    interactions.map(ix=>{
+      const s=sevColors[ix.severity];
+      return `<div style="background:${s.bg};border:1px solid ${s.bd};border-radius:10px;margin-bottom:7px;overflow:hidden">
+        <details>
+          <summary style="padding:10px 13px">
+            <div style="flex:1">
+              <div style="font-size:10px;font-weight:600;color:${s.lbl};margin-bottom:2px">${ix.label}</div>
+              <div style="font-size:12px;font-weight:500;color:${s.lbl}">${ix.drug}</div>
+            </div>
+          </summary>
+          <div style="padding:0 13px 12px;border-top:1px solid ${s.bd}">
+            <div style="font-size:12px;color:${s.sub};line-height:1.6;margin-top:8px;margin-bottom:7px">${ix.detail}</div>
+            <div style="background:#fff;border-radius:7px;padding:7px 10px;border:1px solid ${s.bd}">
+              <span style="font-size:10px;font-weight:600;color:${s.lbl}">Action: </span>
+              <span style="font-size:11px;color:${s.sub};line-height:1.5">${ix.action}</span>
+            </div>
+          </div>
+        </details>
+      </div>`;
+    }).join('');
+}
+
+function renderNewFoods(){
+  document.getElementById('newFoods').innerHTML=newFoods.map(f=>{
+    const c=C[f.col]||C.teal;
+    return `<div style="background:#fff;border:1px solid ${c.bd};border-radius:9px;padding:10px 12px;margin-bottom:7px">
+      <div style="font-size:12px;font-weight:500;color:${c.lbl};margin-bottom:3px">${f.n}</div>
+      <div style="font-size:12px;color:${c.sub};line-height:1.5;margin-bottom:4px">${f.why}</div>
+      <div style="background:${c.bg};border-radius:6px;padding:5px 9px">
+        <span style="font-size:10px;font-weight:600;color:${c.lbl}">Dose: </span>
+        <span style="font-size:11px;color:${c.sub}">${f.dose}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderEliminate(){
+  document.getElementById('eliminateList').innerHTML=eliminate.map(e=>`
+    <div class="bullet">
+      <div class="dot" style="background:#D85A30"></div>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:#712B13">${e.item}</div>
+        <div style="font-size:11px;color:#993C1D;line-height:1.4">${e.why}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderTimeline(){
+  document.getElementById('timelineC').innerHTML=timeline.map(t=>{
+    const c=C[t.col]||C.teal;
+    return `<div style="display:flex;gap:10px;margin-bottom:8px;align-items:flex-start">
+      <span style="background:${c.badge};color:${c.bt};font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;margin-top:1px">${t.period}</span>
+      <div style="font-size:12px;color:#0F6E56;line-height:1.5">${t.detail}</div>
+    </div>`;
+  }).join('');
+}
+
+renderTargets();
+renderCardioPhases();
+renderInteractions();
+renderNewFoods();
+renderEliminate();
+renderTimeline();
+</script>
+</body>
+</html>

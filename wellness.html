@@ -1,0 +1,220 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Wellness · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;padding:12px 14px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px;margin-top:3px}
+details[open] summary::after{transform:rotate(180deg)}
+.bullet{display:flex;gap:9px;margin-bottom:8px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Wellness</h1>
+  <a href="heart.html" style="font-size:12px;color:#1D9E75">Heart →</a>
+</nav>
+<div class="wrap">
+  <h2>Wellness Recommendations</h2>
+  <p class="sub">Additional guidance for your specific situation — tap any card to expand</p>
+
+  <div class="fr" id="filterF"></div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:.8rem">
+    <button onclick="toggleAll(true)" class="btn">Open all</button>
+    <button onclick="toggleAll(false)" class="btn">Close all</button>
+  </div>
+
+  <div id="wellC"></div>
+</div>
+
+<script>
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+};
+
+const cats=['All','Medical','Sleep','Hydration','Supplements','Mindset','Safety','Tracking','Social'];
+
+const wellData=[
+  {cat:'Medical',pri:'high',title:'Get a baseline health check before starting',sub:'Most important first step of this entire plan',col:'coral',
+   points:[
+    {t:'Full blood panel: fasting glucose, HbA1c, cholesterol (LDL/HDL/triglycerides), apoB, thyroid (TSH), vitamin D, B12, and iron.',c:'#D85A30'},
+    {t:'Blood pressure check — a 1,000 cal/day deficit combined with new exercise in tropical heat is a significant cardiovascular load.',c:'#D85A30'},
+    {t:'Mention fermented foods and miso to your doctor if on any medication — fermented foods affect gut absorption of some drugs, particularly thyroid medications and blood thinners.',c:'#D85A30'},
+    {t:'After 6 weeks a follow-up check is worthwhile — weight loss and new exercise often improve markers rapidly and your doctor may want to adjust existing medications.',c:'#D85A30'},
+    {t:'Joint health check — tai chi and beach walking are low-impact but existing knee or hip issues should be known before starting.',c:'#D85A30'},
+    {t:'ECG and resting heart rate baseline are worth getting in the first 2 weeks.',c:'#D85A30'},
+   ],
+   tip:'Think of the baseline check as your personal benchmark. Before/after numbers at 6 months are one of the most motivating data points in this entire program.'},
+
+  {cat:'Sleep',pri:'high',title:'Prioritize 7–8 hours of quality sleep',sub:'The most underrated weight loss tool',col:'purple',
+   points:[
+    {t:'Sleep deprivation increases ghrelin (hunger hormone) and decreases leptin (satiety) — even one bad night increases calorie intake by 300–500 the next day.',c:'#7F77DD'},
+    {t:'During sleep, growth hormone is released — this is when muscle repair from exercise happens. Less sleep = less muscle preservation during weight loss.',c:'#7F77DD'},
+    {t:'Add: consistent bedtime (same time every night including weekends), cool bedroom (fan or AC), no screens 30 min before bed.',c:'#7F77DD'},
+    {t:'Never eat a heavy dinner within 3 hours of sleep — significantly impairs sleep quality and fat metabolism overnight.',c:'#7F77DD'},
+    {t:'Pumpkin seeds in the evening provide magnesium and tryptophan — both support deeper sleep.',c:'#7F77DD'},
+    {t:'Blue light exposure after sunset suppresses melatonin for 2–3 hours. In St. Croix where sunset is early (~6:30 PM), this is significant. Blue light glasses after 7 PM measurably improves sleep onset.',c:'#7F77DD'},
+   ],
+   tip:'At 57, sleep architecture shifts — lighter sleep, more waking. The Yin yoga on Thursday mornings and Sunday meditation practice both improve sleep quality measurably over 4–6 weeks.'},
+
+  {cat:'Hydration',pri:'high',title:'Hydration strategy for St. Croix\'s heat',sub:'You need significantly more than you think',col:'blue',
+   points:[
+    {t:'Target 3–3.5 liters of fluid per day — more on exercise days. Dehydration is frequently misread as hunger.',c:'#378ADD'},
+    {t:'Drink 500ml of water immediately after waking — before the ginger drink. Add a pinch of sea salt and squeeze of lemon for natural electrolytes.',c:'#378ADD'},
+    {t:'Drink 300–400ml water 30 minutes before each meal. Research consistently shows this reduces meal calorie intake by 75–100 calories.',c:'#378ADD'},
+    {t:'Post-beach walk and post-pool: coconut water (not plain water) for the first rehydration drink — replaces potassium and magnesium lost in the heat. Max 1 bottle/day (valsartan + potassium).',c:'#378ADD'},
+    {t:'Signs of under-hydration in the tropics: dark yellow urine, afternoon headaches, energy slumps, sugar cravings.',c:'#378ADD'},
+   ],
+   tip:'Keep a 1-litre water bottle visible at all times. Drinking from sight is twice as effective as drinking when you remember.'},
+
+  {cat:'Supplements',pri:'med',title:'Supplements worth taking at 57',sub:'Interactions with valsartan · atorvastatin · amlodipine noted',col:'teal',
+   points:[
+    {t:'Vitamin D3 (2,000–4,000 IU daily) — no interactions with your three medications. Safe to start immediately.',c:'#1D9E75'},
+    {t:'Magnesium glycinate (300–400mg before bed) — mild additive BP lowering with both valsartan and amlodipine. Start at 200mg and increase after 1 week if no dizziness.',c:'#1D9E75'},
+    {t:'Omega-3 fish oil (2g EPA+DHA daily) — safe with all three medications at this dose. Do not exceed 4g/day.',c:'#1D9E75'},
+    {t:'CoQ10 ubiquinol softgel (100–200mg daily) — strongly recommended given atorvastatin use. Statins deplete CoQ10, causing muscle fatigue. No interactions.',c:'#1D9E75'},
+    {t:'Creatine monohydrate (3–5g daily) — no known interactions with your medications. Safe to add to oatmeal daily.',c:'#1D9E75'},
+    {t:'Vitamin B12 sublingual (1,000mcg weekly) — no interactions. Absorption declines after 50.',c:'#1D9E75'},
+    {t:'Berberine — ⚠️ significant CYP3A4 interaction with both atorvastatin and amlodipine. Do not take without explicit doctor guidance.',c:'#D85A30'},
+    {t:'Psyllium husk — take at least 2 hours away from amlodipine. Fibre can bind to amlodipine in the gut if taken simultaneously.',c:'#EF9F27'},
+   ],
+   tip:'Priority order: D3 → fish oil → CoQ10 → magnesium (monitored) → creatine → B12. Add one per week. Berberine requires doctor sign-off given your medications.'},
+
+  {cat:'Mindset',pri:'high',title:'Mindset and habit architecture',sub:'The difference between 6 weeks and 6 months',col:'purple',
+   points:[
+    {t:'Identity over outcomes — instead of "I am trying to lose weight," adopt "I am someone who moves every morning and eats to nourish my body."',c:'#7F77DD'},
+    {t:'The two-day rule — never miss two days in a row. One missed day is rest. Two missed days is the start of a broken habit.',c:'#7F77DD'},
+    {t:'Expect plateau weeks — weight loss is never linear. Weeks 3–4 and 7–8 often show little scale movement.',c:'#7F77DD'},
+    {t:'Take weekly photos in the same clothes, same lighting. Most people are shocked at the 8-week comparison even when the scale feels stalled.',c:'#7F77DD'},
+    {t:'The Sunday journaling is not optional — people who track and reflect on their week lose 2–3× more weight than those who don\'t.',c:'#7F77DD'},
+   ],
+   tip:'The tai chi, yoga, and meditation in your plan are not just exercise — they are the psychological infrastructure that makes the diet sustainable.'},
+
+  {cat:'Safety',pri:'high',title:'Heat and sun safety in St. Croix',sub:'The tropics require specific precautions',col:'amber',
+   points:[
+    {t:'Know heat exhaustion warning signs: heavy sweating, weakness, cold/pale/clammy skin, fast/weak pulse, nausea, dizziness. Stop immediately, move to shade, hydrate with coconut water.',c:'#EF9F27'},
+    {t:'Your 6:30 AM morning sessions are perfectly timed. Check the heat index before afternoon beach walks — on days above 95°F heat index, move outdoor sessions to the pool.',c:'#EF9F27'},
+    {t:'SPF 30+ every morning before tai chi and beach walks — UV in the USVI is intense year-round.',c:'#EF9F27'},
+    {t:'Start all exercise more gently than you think necessary for the first two weeks. New exercise + calorie deficit + heat adaptation is a significant physiological load.',c:'#EF9F27'},
+    {t:'Foot care for beach walking — inspect feet daily for cuts, coral abrasions, or blisters. At 240 lbs, foot pressure is significant.',c:'#EF9F27'},
+    {t:'Solo exercise safety — tell someone where you are going before every beach walk. Carry your phone in a waterproof pouch. Know the location of Juan F. Luis Hospital. Emergency: 911.',c:'#EF9F27'},
+   ],
+   tip:'The body takes 10–14 days to acclimatize to exercising in high heat. Give yourself permission to go slowly in week one.'},
+
+  {cat:'Tracking',pri:'med',title:'What to track and how',sub:'Measure what matters — not everything',col:'blue',
+   points:[
+    {t:'Weigh once per week — Tuesday morning after bathroom, before eating. Daily weighing amplifies normal fluctuations.',c:'#378ADD'},
+    {t:'Take waist measurement weekly at the navel — for men, waist circumference is a stronger health predictor than weight. Under 35" dramatically reduces metabolic risk.',c:'#378ADD'},
+    {t:'Track energy levels and sleep quality on a simple 1–5 scale each morning — early indicators that the program is working before the scale reflects it.',c:'#378ADD'},
+    {t:'Cronometer (free app) can track calories for the first 2–3 weeks. You don\'t need to track forever — just long enough to internalize portion sizes.',c:'#378ADD'},
+    {t:'Monthly progress photos — same location, same clothes, same time of day.',c:'#378ADD'},
+    {t:'Weekly body check: press along the heel, arch, and ball of each foot for pain. Any knee clicking or swelling persisting 48 hours warrants rest.',c:'#378ADD'},
+   ],
+   tip:'The goal of tracking is calibration, not obsession. After 3–4 weeks of logging meals, most people have internalized portion sizes for their regular foods.'},
+
+  {cat:'Social',pri:'med',title:'Social support and accountability',sub:'The most underused tool in any program',col:'purple',
+   points:[
+    {t:'Tell someone what you are doing — a friend, family member, or neighbor. People who verbalize their health goals are significantly more likely to follow through.',c:'#7F77DD'},
+    {t:'Consider finding a tai chi or yoga class in St. Croix — practicing with others accelerates learning and dramatically improves consistency.',c:'#7F77DD'},
+    {t:'The Saturday farmers market is a social anchor as much as a food source — building relationships with vendors reinforces the identity shift.',c:'#7F77DD'},
+    {t:'Social eating strategy: protein first, vegetables freely, ask for dressings on the side.',c:'#7F77DD'},
+    {t:'The 80/20 rule: if 80% of meals are on plan, the 20% that aren\'t will not derail the overall trajectory.',c:'#7F77DD'},
+   ],
+   tip:'St. Croix has a strong wellness and outdoor community. Early morning beach walkers often become informal accountability partners naturally.'},
+];
+
+const priLabel={high:'High priority',med:'Recommended'};
+const priBg={high:'#FAECE7',med:'#FAEEDA'};
+const priTc={high:'#712B13',med:'#633806'};
+
+let activeFilter='All';
+
+function renderFilter(){
+  document.getElementById('filterF').innerHTML=cats.map(c=>
+    `<button class="btn${c===activeFilter?' active':''}" onclick="setFilter('${c}',this)">${c}</button>`
+  ).join('');
+}
+
+function setFilter(f,btn){
+  activeFilter=f;
+  document.querySelectorAll('#filterF .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCards();
+}
+
+function toggleAll(open){
+  document.querySelectorAll('#wellC details').forEach(d=>d.open=open);
+}
+
+function renderCards(){
+  const list=activeFilter==='All'?wellData:wellData.filter(w=>w.cat===activeFilter);
+  document.getElementById('wellC').innerHTML=list.map(w=>{
+    const c=C[w.col]||C.teal;
+    const pts=w.points.map(p=>`
+      <div class="bullet">
+        <div class="dot" style="background:${p.c}"></div>
+        <div style="font-size:12px;color:${c.sub};line-height:1.6">${p.t}</div>
+      </div>`).join('');
+    return `
+    <div style="background:#fff;border:1px solid ${c.bd};border-radius:12px;margin-bottom:9px;overflow:hidden">
+      <details>
+        <summary>
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap">
+              <span style="background:${c.bg};color:${c.lbl};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;border:1px solid ${c.bd}">${w.cat}</span>
+              <span style="background:${priBg[w.pri]};color:${priTc[w.pri]};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${priLabel[w.pri]}</span>
+            </div>
+            <div style="font-size:13px;font-weight:500;color:${c.lbl}">${w.title}</div>
+            <div style="font-size:11px;color:${c.sub};margin-top:2px">${w.sub}</div>
+          </div>
+        </summary>
+        <div style="padding:0 14px 13px;border-top:1px solid ${c.bd}">
+          <div style="margin-top:11px">${pts}</div>
+          <div style="background:${c.bg};border-radius:8px;padding:8px 11px;margin-top:10px">
+            <span style="font-size:10px;font-weight:600;color:${c.lbl}">Key insight: </span>
+            <span style="font-size:11px;color:${c.sub};line-height:1.5">${w.tip}</span>
+          </div>
+        </div>
+      </details>
+    </div>`;
+  }).join('');
+}
+
+renderFilter();
+renderCards();
+</script>
+</body>
+</html>

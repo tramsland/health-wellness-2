@@ -1,0 +1,343 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Gratitude · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.bullet{display:flex;gap:9px;margin-bottom:7px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;padding:10px 13px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px;margin-top:3px}
+details[open] summary::after{transform:rotate(180deg)}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.entry-box{width:100%;border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:13px;font-family:var(--font);background:var(--bg-sec);color:var(--text);resize:vertical;min-height:64px;line-height:1.6}
+.entry-box:focus{outline:none;border-color:#7F77DD;background:#fff}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Gratitude</h1>
+  <a href="meditation.html" style="font-size:12px;color:#7F77DD">← Meditation</a>
+</nav>
+<div class="wrap">
+  <h2>Morning Gratitude Practice</h2>
+  <p class="sub">2 minutes · Every morning · Stacked onto your ginger-lemon ritual</p>
+
+  <div class="g4">
+    <div style="background:#E1F5EE;border-radius:8px;padding:9px 11px">
+      <div style="font-size:18px;font-weight:600;color:#085041" id="streakNum">0</div>
+      <div style="font-size:11px;color:#0F6E56">day streak</div>
+    </div>
+    <div style="background:#EEEDFE;border-radius:8px;padding:9px 11px">
+      <div style="font-size:18px;font-weight:600;color:#3C3489" id="totalNum">0</div>
+      <div style="font-size:11px;color:#534AB7">total entries</div>
+    </div>
+    <div style="background:#FAEEDA;border-radius:8px;padding:9px 11px">
+      <div style="font-size:18px;font-weight:600;color:#633806">23%</div>
+      <div style="font-size:11px;color:#854F0B">cortisol drop</div>
+    </div>
+    <div style="background:#E6F1FB;border-radius:8px;padding:9px 11px">
+      <div style="font-size:18px;font-weight:600;color:#0C447C">Wk 3</div>
+      <div style="font-size:11px;color:#185FA5">shift noticed</div>
+    </div>
+  </div>
+
+  <!-- Today's entry -->
+  <div style="background:#fff;border:1px solid #CECBF6;border-radius:12px;padding:1rem;margin-bottom:1rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:#3C3489">Today's entry</div>
+        <div style="font-size:11px;color:#534AB7" id="todayDateLbl"></div>
+      </div>
+      <span id="todayBadge" style="font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px;background:#f0ede5;color:#999">not yet</span>
+    </div>
+
+    <div style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px">
+        <div style="background:#7F77DD;color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">1</div>
+        <span style="font-size:11px;color:#534AB7">Three slow breaths first — then write</span>
+      </div>
+    </div>
+
+    <div style="margin-bottom:10px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px">
+        <div style="background:#7F77DD;color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">2</div>
+        <span style="font-size:11px;color:#534AB7">Three specific items — at least one about your body or health</span>
+      </div>
+      <div id="promptHint" style="font-size:11px;color:#7F77DD;font-style:italic;margin-bottom:7px;padding-left:27px"></div>
+      <textarea class="entry-box" id="item1" placeholder="1. I am grateful for…" rows="2"></textarea>
+      <textarea class="entry-box" id="item2" placeholder="2. I am grateful for…" rows="2" style="margin-top:6px"></textarea>
+      <textarea class="entry-box" id="item3" placeholder="3. I am grateful for…" rows="2" style="margin-top:6px"></textarea>
+    </div>
+
+    <div style="margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px">
+        <div style="background:#7F77DD;color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">3</div>
+        <span style="font-size:11px;color:#534AB7">One forward intention — "Today I will…"</span>
+      </div>
+      <textarea class="entry-box" id="intention" placeholder="Today I will…" rows="2"></textarea>
+    </div>
+
+    <div style="display:flex;gap:8px">
+      <button onclick="saveEntry()" style="flex:1;background:#7F77DD;color:#fff;border:none;border-radius:8px;padding:9px;font-size:13px;font-weight:600;cursor:pointer">Save entry</button>
+      <button onclick="getPrompt()" class="btn" style="font-size:12px">💡 Prompt</button>
+    </div>
+    <div id="saveMsg" style="font-size:11px;color:#1D9E75;margin-top:7px;min-height:16px;text-align:center"></div>
+  </div>
+
+  <details style="background:#fff;border:1px solid #CECBF6;border-radius:12px;margin-bottom:9px;overflow:hidden">
+    <summary><span style="font-size:13px;font-weight:500;color:#3C3489">The 3-step protocol — exactly 2 minutes</span></summary>
+    <div style="padding:0 14px 13px;border-top:1px solid #CECBF6" id="protocolC"></div>
+  </details>
+
+  <details style="background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:9px;overflow:hidden">
+    <summary><span style="font-size:13px;font-weight:500">The 5 rules that make it work</span></summary>
+    <div style="padding:0 14px 13px;border-top:1px solid var(--border)" id="rulesC"></div>
+  </details>
+
+  <details style="background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:9px;overflow:hidden">
+    <summary><span style="font-size:13px;font-weight:500">Prompt library — never write the same item twice</span></summary>
+    <div style="padding:0 14px 13px;border-top:1px solid var(--border)" id="promptLib"></div>
+  </details>
+
+  <details style="background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:9px;overflow:hidden">
+    <summary><span style="font-size:13px;font-weight:500">What to expect — week by week</span></summary>
+    <div style="padding:0 14px 13px;border-top:1px solid var(--border)" id="weekByWeek"></div>
+  </details>
+
+  <details style="background:#fff;border:1px solid var(--border);border-radius:12px;margin-bottom:9px;overflow:hidden">
+    <summary><span style="font-size:13px;font-weight:500">Past entries</span></summary>
+    <div style="padding:0 14px 13px;border-top:1px solid var(--border)" id="pastEntries"></div>
+  </details>
+
+  <div style="background:#EEEDFE;border:1px solid #CECBF6;border-radius:12px;padding:12px 14px">
+    <div style="font-size:12px;font-weight:600;color:#3C3489;margin-bottom:5px">Why this is especially powerful in St. Croix</div>
+    <div style="font-size:12px;color:#534AB7;line-height:1.7">You have an extraordinary sensory environment to draw from — the specific quality of Caribbean morning light, the temperature of the water on a particular day, the sound of waves, the smell of salt air. Sensory-specific gratitude ("the water was an impossible shade of green at 6:45 AM and three pelicans were diving") activates the reward system far more strongly than generic statements.</div>
+  </div>
+</div>
+
+<script>
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5'},
+};
+
+let entries={};
+const todayKey=new Date().toISOString().slice(0,10);
+
+async function initGratitude(){
+  if(window.DB){
+    entries=await DB.loadGratitude();
+  } else {
+    try{entries=JSON.parse(localStorage.getItem('gratitudeEntries')||'{}')}catch(e){}
+  }
+  loadTodayEntry();
+  updateStats();
+  renderPastEntries();
+  getPrompt();
+}
+
+function calcStreak(){
+  const keys=Object.keys(entries).sort().reverse();
+  if(!keys.length) return 0;
+  let streak=0,d=new Date();
+  for(let i=0;i<60;i++){
+    const k=d.toISOString().slice(0,10);
+    if(entries[k]) streak++;
+    else if(i>0) break;
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+
+function updateStats(){
+  document.getElementById('streakNum').textContent=calcStreak();
+  document.getElementById('totalNum').textContent=Object.keys(entries).length;
+  const e=entries[todayKey];
+  const badge=document.getElementById('todayBadge');
+  if(e){badge.textContent='done ✓';badge.style.background='#E1F5EE';badge.style.color='#085041';}
+  else{badge.textContent='not yet';badge.style.background='#f0ede5';badge.style.color='#999';}
+}
+
+function loadTodayEntry(){
+  const e=entries[todayKey];
+  if(!e) return;
+  document.getElementById('item1').value=e.items[0]||'';
+  document.getElementById('item2').value=e.items[1]||'';
+  document.getElementById('item3').value=e.items[2]||'';
+  document.getElementById('intention').value=e.intention||'';
+}
+
+async function saveEntry(){
+  const items=[
+    document.getElementById('item1').value.trim(),
+    document.getElementById('item2').value.trim(),
+    document.getElementById('item3').value.trim(),
+  ];
+  const intention=document.getElementById('intention').value.trim();
+  if(!items[0]&&!items[1]&&!items[2]){
+    document.getElementById('saveMsg').textContent='Write at least one item to save.';
+    document.getElementById('saveMsg').style.color='#D85A30';
+    return;
+  }
+  if(window.DB){
+    await DB.saveGratitude(todayKey,items,intention);
+    entries=await DB.loadGratitude();
+  } else {
+    entries[todayKey]={items,intention,ts:new Date().toISOString()};
+    localStorage.setItem('gratitudeEntries',JSON.stringify(entries));
+  }
+  updateStats();
+  renderPastEntries();
+  document.getElementById('saveMsg').textContent='Saved ✓ — great work today.';
+  document.getElementById('saveMsg').style.color='#1D9E75';
+  setTimeout(()=>document.getElementById('saveMsg').textContent='',3000);
+}
+
+const prompts=[
+  {cat:'Body & health',col:'teal',items:['One thing my body did today that I am grateful for','Something physical that felt easier than it used to','A moment during exercise when I felt genuinely capable','Something I noticed about my energy, sleep, or recovery','A part of my body that served me well this morning']},
+  {cat:'St. Croix environment',col:'blue',items:['Something specific about this morning — light, water, air, sound','A sensory detail from the beach walk I would have missed if rushing','The specific color or temperature of the water today','A plant, animal, or natural element I encountered','Something about my home, pool, or neighborhood I take for granted']},
+  {cat:'Progress & growth',col:'purple',items:['Something from yesterday\'s routine that I showed up for','A small improvement I noticed — flexibility, energy, mood, or food choices','A habit that is becoming more automatic than last week','A moment where I made a better choice than I would have 30 days ago','Something I learned or understood more clearly yesterday']},
+  {cat:'People & simple pleasures',col:'amber',items:['Someone whose existence makes my life better — one specific reason','The taste, smell, or texture of something I ate or drank this morning','Something I have today that I once wanted','A moment of quiet, stillness, or unexpected beauty','A conversation or interaction that mattered this week']},
+];
+
+function getPrompt(){
+  const allItems=prompts.flatMap(p=>p.items);
+  const idx=Math.floor(Math.random()*allItems.length);
+  document.getElementById('promptHint').textContent='Try: "'+allItems[idx]+'"';
+}
+
+function renderProtocol(){
+  const steps=[
+    {n:1,time:'30 sec',action:'Three slow breaths before writing',detail:'Before writing a single word, take three slow breaths. Shifts you from automatic morning chatter into a present, receptive state.',c:{bg:'#E1F5EE',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C',bd:'#9FE1CB'}},
+    {n:2,time:'90 sec',action:'Write three specific items',detail:'Complete sentences. At least one item must relate to your body, health, or physical capability. New items every day — searching is the practice.',c:{bg:'#EEEDFE',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C',bd:'#CECBF6'}},
+    {n:3,time:'Last line',action:'One forward intention',detail:'"Today I will…" — not a to-do item but a quality of presence. "Today I will notice the water temperature during the beach walk."',c:{bg:'#E6F1FB',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53',bd:'#B5D4F4'}},
+  ];
+  document.getElementById('protocolC').innerHTML=`<div style="margin-top:11px">`+steps.map(p=>`
+    <div style="display:flex;gap:11px;margin-bottom:11px;align-items:flex-start">
+      <div style="background:${p.c.badge};color:${p.c.bt};width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0">${p.n}</div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:2px;flex-wrap:wrap">
+          <span style="font-size:12px;font-weight:500;color:${p.c.lbl}">${p.action}</span>
+          <span style="background:${p.c.bg};color:${p.c.sub};font-size:10px;font-weight:600;padding:1px 7px;border-radius:20px;border:1px solid ${p.c.bd}">${p.time}</span>
+        </div>
+        <div style="font-size:12px;color:${p.c.sub};line-height:1.6">${p.detail}</div>
+      </div>
+    </div>`).join('')+`
+  <div style="background:#E1F5EE;border-radius:8px;padding:9px 11px;margin-top:4px">
+    <div style="font-size:11px;font-weight:600;color:#085041;margin-bottom:2px">Stack it onto the ginger drink</div>
+    <div style="font-size:11px;color:#0F6E56;line-height:1.6">Ginger goes in the water → sit down and write three items → drink. By week two this sequence feels like a single action.</div>
+  </div></div>`;
+}
+
+function renderRules(){
+  const rules=[
+    {n:'Be specific, not generic',d:'"I am grateful for the beach" scores low. "I am grateful that the water was warm and the pelicans were diving this morning" activates the reward system strongly.'},
+    {n:'Write, don\'t just think',d:'Written gratitude produces measurably stronger effects than mental gratitude. The act of forming words engages different neural circuits.'},
+    {n:'Three items, no more',d:'Research shows three specific items produces the strongest effect. More than five causes the practice to feel like a task.'},
+    {n:'Include one about your body or health',d:'At least one of the three items each day should relate to your body, health, or physical capability. This directly reinforces health identity.'},
+    {n:'New items each day',d:'Don\'t repeat the same gratitude two days in a row. Searching for something new each morning is actually the practice.'},
+  ];
+  document.getElementById('rulesC').innerHTML=`<div style="margin-top:11px">`+rules.map(r=>`
+    <div class="bullet">
+      <div class="dot" style="background:#1D9E75"></div>
+      <div><div style="font-size:12px;font-weight:500;color:#085041">${r.n}</div>
+      <div style="font-size:12px;color:#0F6E56;line-height:1.5;margin-top:1px">${r.d}</div></div>
+    </div>`).join('')+`</div>`;
+}
+
+function renderPromptLib(){
+  document.getElementById('promptLib').innerHTML=`<div style="margin-top:11px">`+prompts.map(p=>{
+    const c=C[p.col]||C.teal;
+    return `<div style="margin-bottom:10px">
+      <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">${p.cat}</div>
+      ${p.items.map(item=>`<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:7px;padding:6px 10px;margin-bottom:4px;font-size:12px;color:${c.lbl};line-height:1.4;cursor:pointer" onclick="usePrompt('${item.replace(/'/g,"\\'")}',this)">${item}</div>`).join('')}
+    </div>`;
+  }).join('')+`</div>`;
+}
+
+function usePrompt(text,el){
+  for(const id of ['item1','item2','item3']){
+    const box=document.getElementById(id);
+    if(!box.value){box.value=text+' — ';box.focus();break;}
+  }
+  el.style.background='#1D9E75';el.style.color='#fff';
+  setTimeout(()=>{el.style.background='';el.style.color='';},600);
+}
+
+function renderWeekByWeek(){
+  const weeks=[
+    {w:'Weeks 1–2',title:'Establishment',col:'teal',desc:'The writing may feel forced or mechanical — this is normal. Do it anyway. Aim for consistency over quality.',tip:'If you miss a day, write double the next morning — two sets of three items.'},
+    {w:'Weeks 3–4',title:'Shift',col:'blue',desc:'Most people notice something changes in week 3 — the practice starts to feel like something you want to do rather than should do.',tip:'Start noticing things during the day that you want to write about tomorrow.'},
+    {w:'Weeks 5–8',title:'Compound',col:'purple',desc:'The practice is now a habit. Begin to notice how days when you write feel different from occasional days you skip.',tip:'Re-read your week 1 entries. The contrast is often striking and deeply motivating.'},
+    {w:'Weeks 9–12',title:'Integration',col:'amber',desc:'Gratitude is no longer a separate practice — it begins to color how you move through the day.',tip:'Consider writing one longer gratitude reflection at the end of the 12 weeks.'},
+  ];
+  document.getElementById('weekByWeek').innerHTML=`<div style="margin-top:11px">`+weeks.map(w=>{
+    const c=C[w.col]||C.teal;
+    return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:10px;padding:11px 13px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:4px">
+        <span style="background:${c.bd};color:${c.lbl};font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px">${w.w}</span>
+        <span style="font-size:13px;font-weight:500;color:${c.lbl}">${w.title}</span>
+      </div>
+      <div style="font-size:12px;color:${c.sub};line-height:1.6;margin-bottom:6px">${w.desc}</div>
+      <div style="background:${c.bd};border-radius:7px;padding:6px 9px">
+        <span style="font-size:10px;font-weight:600;color:${c.lbl}">Tip: </span>
+        <span style="font-size:11px;color:${c.lbl};line-height:1.5">${w.tip}</span>
+      </div>
+    </div>`;
+  }).join('')+`</div>`;
+}
+
+function renderPastEntries(){
+  const keys=Object.keys(entries).sort().reverse().slice(0,14);
+  if(!keys.length){
+    document.getElementById('pastEntries').innerHTML='<div style="font-size:12px;color:var(--text-hint);padding:10px 0">No entries yet.</div>';
+    return;
+  }
+  document.getElementById('pastEntries').innerHTML=`<div style="margin-top:10px">`+keys.map(k=>{
+    const e=entries[k];
+    const items=e.items.filter(Boolean);
+    return `<div style="border-bottom:1px solid var(--border-light);padding:9px 0">
+      <div style="font-size:11px;font-weight:600;color:#534AB7;margin-bottom:5px">${k}</div>
+      ${items.map((item,i)=>`<div style="font-size:12px;color:var(--text-sec);margin-bottom:3px;display:flex;gap:6px"><span style="color:#7F77DD;font-weight:600">${i+1}.</span>${item}</div>`).join('')}
+      ${e.intention?`<div style="font-size:12px;color:#1D9E75;margin-top:4px;font-style:italic">→ ${e.intention}</div>`:''}
+    </div>`;
+  }).join('')+`</div>`;
+}
+
+document.getElementById('todayDateLbl').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+renderProtocol();
+renderRules();
+renderPromptLib();
+renderWeekByWeek();
+
+window.addEventListener('load', initGratitude);
+</script>
+</body>
+</html>

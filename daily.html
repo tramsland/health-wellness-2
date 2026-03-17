@@ -1,0 +1,387 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Daily Detail · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;padding:6px 0}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px;margin-top:3px}
+details[open] summary::after{transform:rotate(180deg)}
+.yt{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:#FF0000;text-decoration:none;background:#fff0f0;border:1px solid #ffd0d0;border-radius:20px;padding:2px 7px;margin-left:6px;flex-shrink:0;white-space:nowrap}
+.yt:hover{background:#ffe0e0}
+.tog-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--border);border-radius:20px;padding:4px 10px;cursor:pointer;user-select:none}
+.tog-track{width:30px;height:17px;border-radius:20px;position:relative;transition:background .2s;flex-shrink:0}
+.tog-thumb{width:13px;height:13px;border-radius:50%;background:#fff;position:absolute;top:2px;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="exercise.html">← Exercise</a>
+  <h1>Daily Detail</h1>
+  <a href="index.html" style="font-size:12px;color:var(--text-sec)">Home</a>
+</nav>
+<div class="wrap">
+  <h2>Daily Exercise Detail</h2>
+  <p class="sub">Tap any move to expand · 🎬 opens YouTube tutorial</p>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:.9rem">
+    <div class="tog-pill" onclick="toggleBands()">
+      <span style="font-size:11px;color:var(--text-sec)">Bands</span>
+      <div class="tog-track" id="bandTrack" style="background:#d0cec5">
+        <div class="tog-thumb" id="bandThumb" style="left:2px"></div>
+      </div>
+      <b id="bandLbl" style="font-size:11px;color:var(--text-sec)">off</b>
+    </div>
+    <div class="tog-pill" onclick="toggleRoller()">
+      <span style="font-size:11px;color:var(--text-sec)">Roller</span>
+      <div class="tog-track" id="rollerTrack" style="background:#d0cec5">
+        <div class="tog-thumb" id="rollerThumb" style="left:2px"></div>
+      </div>
+      <b id="rollerLbl" style="font-size:11px;color:var(--text-sec)">off</b>
+    </div>
+  </div>
+
+  <div class="fr" id="dayF"></div>
+  <div id="dayC"></div>
+</div>
+
+<script>
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+let bandsOn=store.get('bandsOn')==='true';
+let rollerOn=store.get('rollerOn')==='true';
+const mobPhase=parseInt(store.get('mobilityPhase')||'1');
+const DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+let activeDay=DAYS[0];
+
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+  rest:{bg:'#f5f4ef',bd:'#e5e3db',lbl:'#555',sub:'#888',badge:'#d0cec5',bt:'#555'},
+};
+
+const foamDays=['Monday','Wednesday','Friday','Saturday'];
+const foamByPhase={
+  1:[
+    {n:'Thoracic spine roll',dur:'60 sec',yt:'thoracic spine foam rolling tutorial'},
+    {n:'IT band roll',dur:'60 sec each side',yt:'IT band foam roller technique'},
+    {n:'Glute & piriformis',dur:'45 sec each side',yt:'glute piriformis foam roller massage'},
+    {n:'Calf & Achilles',dur:'45 sec each side',yt:'calf foam rolling technique Achilles'},
+  ],
+  2:[
+    {n:'Thoracic roll (extended)',dur:'90 sec',yt:'thoracic foam rolling extended hold'},
+    {n:'Hip flexor roll',dur:'60 sec each side',yt:'hip flexor foam rolling face down'},
+    {n:'Lat & upper back',dur:'60 sec each side',yt:'lat foam rolling upper back side lying'},
+    {n:'Thoracic rotation on roller',dur:'45 sec each side',yt:'thoracic rotation foam roller side lying'},
+  ],
+  3:[
+    {n:'Full body sequence',dur:'8–10 min',yt:'full body foam rolling routine sequence'},
+    {n:'Thoracic full backbend',dur:'2 min',yt:'thoracic backbend foam roller spine extension'},
+  ],
+};
+const noRollerSubs={
+  'Thoracic spine roll':{n:'Rolled towel thoracic release',yt:'rolled towel thoracic spine extension substitute'},
+  'Thoracic roll (extended)':{n:'Rolled towel thoracic release (extended)',yt:'rolled towel thoracic extension hold'},
+  'Thoracic full backbend':{n:'Chair-back thoracic extension',yt:'chair back thoracic extension backbend'},
+  'Thoracic rotation on roller':{n:'Thread the needle (floor)',yt:'thread the needle thoracic rotation floor'},
+  'IT band roll':{n:'Standing IT band stretch + hip circles',yt:'IT band stretch standing no roller substitute'},
+  'Glute & piriformis':{n:'Figure-4 stretch on hard chair',yt:'figure 4 piriformis stretch chair seated'},
+  'Calf & Achilles':{n:'Step-edge calf drop + self-massage',yt:'calf stretch step edge Achilles self massage'},
+  'Hip flexor roll':{n:'Kneeling hip flexor hold',yt:'kneeling hip flexor lunge stretch deep hold'},
+  'Lat & upper back':{n:'Doorframe lat stretch',yt:'doorframe lat stretch upper back no equipment'},
+  'Full body sequence':{n:'Full body substitute sequence',yt:'full body mobility routine no foam roller'},
+};
+
+function foamCard(day){
+  if(!foamDays.includes(day)) return '';
+  const items=(foamByPhase[mobPhase]||foamByPhase[1]).map(f=>{
+    const sub=!rollerOn&&noRollerSubs[f.n];
+    const name=sub?sub.n:f.n;
+    const ytQ=sub?sub.yt:f.yt;
+    const badge=sub?`<span style="font-size:9px;background:#FAEEDA;color:#633806;padding:1px 6px;border-radius:20px;border:1px solid #FAC775">sub</span>`:'';
+    return `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #9FE1CB;flex-wrap:wrap">
+      <span style="font-size:11px;font-weight:500;color:#085041">${name}</span>
+      ${badge}
+      <span style="font-size:10px;color:#0F6E56">· ${f.dur}</span>
+      <a href="https://www.youtube.com/results?search_query=${encodeURIComponent(ytQ)}" target="_blank" class="yt">🎬</a>
+    </div>`;
+  }).join('');
+  return `
+    <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-sec);margin-bottom:5px">
+      Foam roll warm-up · Phase ${mobPhase}${!rollerOn?' · substitutes':''}
+      <a href="mobility.html" style="font-size:10px;color:#1D9E75;text-decoration:none;margin-left:8px;text-transform:none;letter-spacing:0">Full guide →</a>
+    </div>
+    <div style="background:#E1F5EE;border:1px solid #9FE1CB;border-radius:10px;padding:10px 12px;margin-bottom:10px">${items}</div>`;
+}
+
+const sessions={
+Monday:{theme:'Tai Chi + Yoga Flow',
+  am:{time:'6:30 AM',title:'Tai Chi – Yang Style Foundation',dur:'35 min',col:'teal',steps:[
+    {n:'Warm-up qigong',m:5,d:'Arm circles forward ×10, backward ×10. Neck rolls ×5 each. Shake out hands and wrists.',yt:'qigong warm up arm circles neck rolls'},
+    {n:'Commencing Form',m:5,d:'Raise both arms to shoulder height, breathe in. Lower as you breathe out. 8 times.',yt:'yang style tai chi commencing form tutorial'},
+    {n:'Ward Off · Roll Back · Press · Push',m:10,d:'The core 4-movement sequence. Move left then right. Keep knees soft, spine upright.',yt:'tai chi ward off roll back press push yang style'},
+    {n:'Wave Hands Like Clouds',m:8,d:'Shift weight side to side as arms move in horizontal arcs. Eyes follow the upper hand.',yt:'tai chi wave hands like clouds tutorial'},
+    {n:'Closing Form + standing meditation',m:7,d:'Return to start. End with 3 min Zhan Zhuang — arms rounded in front, breathe into the belly.',yt:'tai chi closing form zhan zhuang standing meditation'},
+  ]},
+  pm:{time:'5:00 PM',title:'Hatha Yoga + Box Breathing',dur:'40 min',col:'purple',steps:[
+    {n:'Centering breath',m:3,d:'5 deep belly breaths — in through nose, out through mouth.',yt:'hatha yoga centering breath pranayama'},
+    {n:'Cat-Cow',m:4,d:'On hands and knees. Inhale — drop belly, lift gaze. Exhale — round spine. 10 slow cycles.',yt:'cat cow yoga pose tutorial'},
+    {n:'Downward Dog',m:3,d:'Lift hips to inverted V. Press heels toward floor. 5 breaths, pedal feet.',yt:'downward dog yoga tutorial for beginners'},
+    {n:'Warrior I + II',m:8,d:'Step right foot forward. Warrior I — arms overhead. Open to Warrior II. 5 breaths each. Repeat left.',yt:'warrior 1 and 2 yoga tutorial'},
+    {n:'Seated forward fold',m:5,d:'Legs extended, hinge from hips. Use strap if needed. 8 breaths.',yt:'seated forward fold yoga paschimottanasana'},
+    {n:'Supine twist',m:4,d:'Right knee falls left. Arms wide. 5 breaths each side.',yt:'supine spinal twist yoga tutorial'},
+    {n:'Savasana',m:3,d:'Lie flat, palms up. Completely still.',yt:'savasana yoga corpse pose'},
+    {n:'Box breathing',m:10,d:'Inhale 4 – hold 4 – exhale 4 – hold 4. Do 10 rounds.',yt:'box breathing technique tutorial'},
+  ]},
+},
+Tuesday:{theme:'Beach Walk + Pool Swim',
+  am:{time:'6:30 AM',title:'Meditative Beach Walk',dur:'45 min',col:'blue',steps:[
+    {n:'Intention setting',m:2,d:'Before stepping onto sand, pause. Set one simple intention for the walk.',yt:'mindful walking meditation intention setting'},
+    {n:'Warm-up stroll',m:8,d:'Easy pace near the water. Let the body wake up.',yt:'walking warm up zone 1 cardio'},
+    {n:'Brisk walking intervals',m:25,d:'Pace where you can talk but feel slightly breathless. Every 5 min, slow for 1 min. 4 intervals. Target HR 97–114 bpm.',yt:'zone 2 cardio walking intervals technique'},
+    {n:'Cool-down breath walk',m:10,d:'Breathe in 4 steps, out 4 steps. Wade in the shallows if you like.',yt:'walking meditation breath counting cool down'},
+  ]},
+  pm:{time:'5:00 PM',title:'Pool Swim – Easy Laps',dur:'30 min',col:'amber',steps:[
+    {n:'Water warm-up',m:5,d:'Walk back and forth in chest-deep water. Swing arms, hip circles.',yt:'pool warm up water walking exercises'},
+    {n:'Easy laps',m:15,d:'Comfortable pace. Long gliding strokes. Rest 30 sec between laps.',yt:'freestyle swimming easy laps technique beginners'},
+    {n:'Water walking',m:7,d:'Walk briskly in waist-deep water, swinging arms. Try sideways too.',yt:'water walking aqua aerobics technique'},
+    {n:'Float and breathe',m:3,d:'Float on your back, eyes closed, breathe slowly.',yt:'back float relaxation swimming'},
+  ]},
+},
+Wednesday:{theme:'Tai Chi + Strength',
+  am:{time:'6:30 AM',title:'Tai Chi – Build & Deepen',dur:'40 min',col:'teal',steps:[
+    {n:'Qigong shake-out',m:5,d:'Shake whole body from feet upward 2 min. Then swing arms across chest.',yt:'qigong shake out full body vibration'},
+    {n:'Full Monday sequence from memory',m:10,d:'Commencing Form → Ward Off → Roll Back → Press → Push → Wave Hands → Closing. No prompts.',yt:'yang tai chi short form sequence beginners'},
+    {n:'Single Whip',m:8,d:'Wide arc sweep while the other hand forms a beak. 6 times each side.',yt:'tai chi single whip tutorial yang style'},
+    {n:'Repulse Monkey',m:8,d:'Step backward while one arm pushes forward. Alternate 6 steps back, 6 forward.',yt:'tai chi repulse monkey tutorial'},
+    {n:'Cloud Hands + Closing',m:9,d:'×10 then closing form. End with 3 deep bows.',yt:'tai chi cloud hands tutorial yang style'},
+  ]},
+  pm:{time:'5:00 PM',title:'Strength Session',dur:'30–40 min',col:'coral',steps:[]},
+},
+Thursday:{theme:'Yin Yoga + Pool Intervals',
+  am:{time:'6:30 AM',title:'Yin Yoga – Deep Release',dur:'35 min',col:'purple',steps:[
+    {n:'Arrive in stillness',m:3,d:'Lie on mat, 5 full breaths. Surrender is the practice.',yt:'yin yoga opening stillness meditation'},
+    {n:'Butterfly pose',m:5,d:'Soles together, knees fall out, fold gently forward. Gravity does the work.',yt:'yin yoga butterfly pose tutorial'},
+    {n:'Dragon pose',m:6,d:'Deep lunge, back knee down. 3 min each side. Breathe through intensity.',yt:'yin yoga dragon pose hip flexor tutorial'},
+    {n:'Sleeping Swan',m:6,d:'Leg bent in front, fold forward over shin. 3 min each side.',yt:'yin yoga sleeping swan pigeon pose tutorial'},
+    {n:'Caterpillar',m:5,d:'Legs extended, fold forward. Let spine round. 4–5 min.',yt:'yin yoga caterpillar pose spine forward fold'},
+    {n:'Supported Fish',m:5,d:'Rolled towel under mid-back, arms wide. 4 min. Opens chest.',yt:'yin yoga supported fish pose heart opener'},
+    {n:'Savasana',m:5,d:'Full rest. Yin works deep fascia — integration time is essential.',yt:'yin yoga savasana integration rest'},
+  ]},
+  pm:{time:'5:00 PM',title:'Pool Intervals + Water Aerobics',dur:'35 min',col:'amber',steps:[
+    {n:'Easy warm-up laps',m:5,d:'2–3 easy laps any stroke.',yt:'pool warm up easy swimming laps'},
+    {n:'Swim intervals',m:16,d:'8 × (1 lap moderate / 30 sec rest at wall).',yt:'swim interval training beginners pool'},
+    {n:'Water jogging',m:7,d:'In chest-deep water, run on spot or back and forth.',yt:'water jogging aqua jogging technique pool'},
+    {n:'Cool-down float',m:7,d:'2 easy laps then float. Inhale 4, exhale 6.',yt:'swimming cool down float breathing'},
+  ]},
+},
+Friday:{theme:'Tai Chi Full Flow + Yoga',
+  am:{time:'6:30 AM',title:'Tai Chi – Full Flow on the Beach',dur:'45 min',col:'teal',steps:[
+    {n:'Ba Duan Jin (Eight Pieces of Brocade)',m:5,d:'Face the ocean. Feel feet rooted. Full standing qigong sequence.',yt:'ba duan jin eight pieces of brocade qigong'},
+    {n:'Full sequence',m:20,d:'Commencing → Ward Off, Roll Back, Press, Push → Single Whip → Cloud Hands → Repulse Monkey → Closing.',yt:'yang tai chi 24 form full sequence tutorial'},
+    {n:'Freestyle exploration',m:10,d:'Repeat any movements that felt good. Move intuitively.',yt:'tai chi freestyle flow meditation'},
+    {n:'Mindful beach walk',m:10,d:'Slow 10-min walk along the water. Let the mind settle.',yt:'mindful walking beach meditation'},
+  ]},
+  pm:{time:'5:00 PM',title:'Yoga Flow + Nadi Shodhana',dur:'45 min',col:'purple',steps:[
+    {n:'Modified Sun Salutation',m:10,d:'Mountain → forward fold → lunge → downward dog → cobra → mountain. 4 rounds.',yt:'modified sun salutation beginners yoga'},
+    {n:'Warrior sequence',m:8,d:'Warrior I → II → Reverse → Triangle. 5 breaths each. Both sides.',yt:'warrior sequence yoga I II reverse triangle'},
+    {n:'Tree pose',m:5,d:'One leg, foot on inner calf or thigh. 8 breaths each side.',yt:'tree pose yoga vrksasana balance tutorial'},
+    {n:'Floor sequence',m:7,d:'Bridge 3×5 breaths. Happy baby. Knees-to-chest.',yt:'bridge pose happy baby yoga floor sequence'},
+    {n:'Nadi Shodhana',m:15,d:'Alternate nostril breathing. Inhale left 4 – hold 4 – exhale right 4 – inhale right 4 – hold 4 – exhale left 4. 10–15 rounds.',yt:'nadi shodhana alternate nostril breathing tutorial'},
+  ]},
+},
+Saturday:{theme:'Long Walk + Swim',
+  am:{time:'7:00 AM',title:'Long Meditative Beach Walk',dur:'60 min',col:'blue',steps:[
+    {n:'Quiet start',m:5,d:'No phone, no music. 10 deep breaths before moving.',yt:'mindful walking no phone silence meditation'},
+    {n:'Easy first half',m:25,d:'Comfortable conversational pace. Zone 2.',yt:'zone 2 cardio walking pace technique'},
+    {n:'Pick up the pace',m:20,d:'Brisk intervals. Swing arms, lengthen stride.',yt:'power walking technique arm swing stride'},
+    {n:'Cool-down + reflection',m:10,d:'What went well this week? What to build on?',yt:'walking cool down week reflection mindfulness'},
+  ]},
+  pm:{time:'4:00 PM',title:'Swim + Stretch / Band Mobility',dur:'30–45 min',col:'amber',steps:[]},
+},
+Sunday:{theme:'Gentle Restoration',
+  am:{time:'7:00 AM',title:'Meditation Walk + Qigong',dur:'35 min',col:'blue',steps:[
+    {n:'Seated morning meditation',m:10,d:'Simply observe the breath. When the mind wanders, return without judgment.',yt:'seated morning meditation breath awareness'},
+    {n:'Slow beach walk',m:20,d:'Walk very slowly. Breathe in 3 steps, out 3 steps. Complete presence.',yt:'slow walking meditation breath synchronization'},
+    {n:'Closing qigong',m:5,d:'Stand still. Hands over lower belly. 10 slow deep breaths.',yt:'closing qigong standing meditation lower dantian'},
+  ]},
+  pm:{time:'Afternoon',title:'Full Rest & Recovery',dur:'Optional',col:'rest',steps:[
+    {n:'Gentle self-massage',m:10,d:'Feet on tennis ball, calf and thigh massage.',yt:'self massage legs feet recovery technique'},
+    {n:'Legs up the wall',m:10,d:'Hips to wall, legs up. Eyes closed. Calms the nervous system.',yt:'legs up the wall viparita karani yoga'},
+    {n:'Sunday journaling',m:10,d:'Weight logged? What went well? What to adjust?',yt:'journaling for wellness habit tracking'},
+  ]},
+},
+};
+
+const strengthNoBands=[
+  {n:'Mobility warm-up',m:5,d:'Hip circles, arm swings, ankle rolls, torso twists.',yt:'mobility warm up full body hip circles'},
+  {n:'Wall push-ups',m:5,d:'3×12. Arm\'s length from wall. Slow eccentric.',yt:'wall push ups beginners technique'},
+  {n:'Chair squats',m:5,d:'3×10. Lower to just touch seat, stand. Knees behind toes.',yt:'chair squat beginners technique form'},
+  {n:'Standing hip hinge',m:5,d:'3×12. Flat back. Hold water bottles if desired.',yt:'hip hinge deadlift movement pattern tutorial'},
+  {n:'Seated core work',m:5,d:'Seated marches ×20. Lean back hold 3×20 sec.',yt:'seated core exercises beginners'},
+  {n:'Full-body stretch',m:5,d:'Quad, hamstring, chest opener, spinal twist. 30 sec each.',yt:'full body stretch routine flexibility'},
+];
+const strengthBands=[
+  {n:'Mobility warm-up',m:5,d:'Hip circles, arm swings, ankle rolls, torso twists.',yt:'mobility warm up full body'},
+  {n:'Band pull-apart',m:5,d:'3×15 light band. Arms straight, pull apart to chest.',yt:'resistance band pull apart exercise tutorial'},
+  {n:'Banded squat',m:6,d:'Band above knees. 3×12. Sit deep, heels flat.',yt:'banded squat resistance band tutorial'},
+  {n:'Seated row',m:6,d:'Band around feet. Pull elbows past torso. 3×12.',yt:'resistance band seated row tutorial'},
+  {n:'Chest press',m:5,d:'Band behind back. 3×12 pressing forward.',yt:'resistance band chest press tutorial'},
+  {n:'Lateral band walk',m:5,d:'Band above ankles. 3 sets of 10 steps each direction.',yt:'lateral band walk exercise hip abductor'},
+  {n:'Bicep curl',m:4,d:'Stand on band. 3×12 slow eccentric.',yt:'resistance band bicep curl tutorial'},
+  {n:'Tricep extension',m:4,d:'Stand on band, extend overhead. 3×12.',yt:'resistance band overhead tricep extension'},
+  {n:'Cool-down stretch',m:5,d:'Chest opener, hip flexor lunge, hamstring.',yt:'post workout stretch routine cool down'},
+];
+const satNoBands=[
+  {n:'Relaxed swim',m:20,d:'Any stroke. Backstroke is wonderful for the spine.',yt:'backstroke swimming technique tutorial'},
+  {n:'Poolside stretch',m:10,d:'Forward fold, supine twist each side, legs up the wall 3 min.',yt:'poolside stretching routine post swim'},
+];
+const satBands=[
+  {n:'Banded hip flexor opener',m:5,d:'Band around one hip, anchored low. Lunge forward. 45 sec each side.',yt:'resistance band hip flexor stretch opener'},
+  {n:'Thoracic rotation with band',m:5,d:'Anchored to one side, rotate away and back. 10 reps each direction.',yt:'resistance band thoracic rotation mobility'},
+  {n:'Banded shoulder circles',m:5,d:'Stand on band. Full arm circles 10 each direction.',yt:'resistance band shoulder circles mobility'},
+  {n:'Banded glute bridge',m:5,d:'Band across hips. 3×15 slow. Focus on squeeze.',yt:'banded glute bridge resistance band tutorial'},
+  {n:'Relaxed swim',m:20,d:'Backstroke especially good after band work.',yt:'backstroke swimming relaxed technique'},
+  {n:'Poolside band stretch',m:5,d:'Seated forward fold with band around feet. 45 sec each side.',yt:'resistance band hamstring stretch seated'},
+];
+
+function getSteps(day,session){
+  if(day==='Wednesday'&&session==='pm') return bandsOn?strengthBands:strengthNoBands;
+  if(day==='Saturday'&&session==='pm') return bandsOn?satBands:satNoBands;
+  return sessions[day][session].steps;
+}
+
+function ytLink(q){
+  return `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}" target="_blank" class="yt">🎬 Watch</a>`;
+}
+
+function sesCard(day,session){
+  const s=sessions[day][session];
+  const c=C[s.col]||C.rest;
+  const steps=getSteps(day,session);
+  const stepsHTML=steps.map(st=>`
+    <details style="margin-bottom:4px">
+      <summary style="display:flex;justify-content:space-between;align-items:center;padding:5px 0">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+          <span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;min-width:28px;text-align:center">${st.m}m</span>
+          <span style="font-size:12px;font-weight:500;color:${c.lbl}">${st.n}</span>
+          ${ytLink(st.yt)}
+        </div>
+      </summary>
+      <div style="font-size:12px;color:${c.sub};line-height:1.6;padding:5px 8px 5px 38px;border-left:2px solid ${c.bd};margin-left:7px;margin-top:2px">${st.d}</div>
+    </details>`).join('');
+
+  return `<div style="background:${c.bg};border:1px solid ${c.bd};border-radius:12px;padding:12px 14px;margin-bottom:8px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:9px">
+      <div>
+        <div style="font-size:10px;color:${c.sub};font-weight:500;margin-bottom:2px">${s.time} · ${s.dur}</div>
+        <div style="font-size:14px;font-weight:600;color:${c.lbl}">${s.title}</div>
+      </div>
+      <span style="background:${c.badge};color:${c.bt};font-size:10px;font-weight:500;padding:2px 9px;border-radius:20px;margin-left:8px">${s.dur}</span>
+    </div>
+    <div style="border-top:1px solid ${c.bd};padding-top:8px">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+        <button onclick="toggleAll(this)" data-open="false" style="background:none;border:1px solid ${c.bd};border-radius:20px;padding:3px 10px;font-size:10px;font-weight:600;color:${c.sub};cursor:pointer">Open all</button>
+      </div>
+      <div class="steps-wrap">${stepsHTML}</div>
+    </div>
+  </div>`;
+}
+
+function toggleAll(btn){
+  const open=btn.dataset.open==='false';
+  btn.closest('div').nextElementSibling.querySelectorAll('details').forEach(d=>d.open=open);
+  btn.dataset.open=open?'true':'false';
+  btn.textContent=open?'Close all':'Open all';
+}
+
+function render(){
+  const d=activeDay;
+  const s=sessions[d];
+  document.getElementById('dayC').innerHTML=`
+    <div style="font-size:17px;font-weight:600;margin-bottom:2px">${d}</div>
+    <div style="font-size:12px;color:var(--text-sec);margin-bottom:.9rem">${s.theme}</div>
+    ${foamCard(d)}
+    <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-sec);margin-bottom:5px">Morning session</div>
+    ${sesCard(d,'am')}
+    <div style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-sec);margin-bottom:5px;margin-top:12px">Afternoon session</div>
+    ${sesCard(d,'pm')}`;
+}
+
+function renderDayF(){
+  document.getElementById('dayF').innerHTML=DAYS.map(d=>
+    `<button class="btn${d===activeDay?' active':''}" onclick="switchDay('${d}')">${d.slice(0,3)}</button>`
+  ).join('');
+}
+
+function switchDay(d){
+  activeDay=d;
+  document.querySelectorAll('#dayF .btn').forEach((b,i)=>b.classList.toggle('active',DAYS[i]===d));
+  render();
+}
+
+function syncToggle(trackId,thumbId,lblId,on){
+  document.getElementById(trackId).style.background=on?'#1D9E75':'#d0cec5';
+  document.getElementById(thumbId).style.left=on?'15px':'2px';
+  document.getElementById(lblId).textContent=on?'on':'off';
+  document.getElementById(lblId).style.color=on?'#1D9E75':'var(--text-sec)';
+}
+
+async function toggleBands(){
+  bandsOn=!bandsOn;
+  if(window.DB) await DB.savePref('bandsOn',bandsOn);
+  else store.set('bandsOn',bandsOn);
+  syncToggle('bandTrack','bandThumb','bandLbl',bandsOn);
+  render();
+}
+
+async function toggleRoller(){
+  rollerOn=!rollerOn;
+  if(window.DB) await DB.savePref('rollerOn',rollerOn);
+  else store.set('rollerOn',rollerOn);
+  syncToggle('rollerTrack','rollerThumb','rollerLbl',rollerOn);
+  render();
+}
+
+window.addEventListener('load',async()=>{
+  if(window.DB) await DB.loadPrefs();
+  bandsOn=store.get('bandsOn')==='true';
+  rollerOn=store.get('rollerOn')==='true';
+  syncToggle('bandTrack','bandThumb','bandLbl',bandsOn);
+  syncToggle('rollerTrack','rollerThumb','rollerLbl',rollerOn);
+  renderDayF();
+  render();
+});
+</script>
+</body>
+</html>

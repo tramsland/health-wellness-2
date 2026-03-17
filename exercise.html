@@ -1,0 +1,219 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Exercise · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.metric{background:var(--bg-sec);border-radius:8px;padding:9px 11px}
+.metric-l{font-size:11px;color:var(--text-sec);margin-bottom:2px}
+.metric-v{font-size:20px;font-weight:600}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:1rem;overflow-x:auto}
+.sb{border-radius:7px;padding:6px 7px;margin-bottom:4px}
+.st{font-size:9px;font-weight:600;margin-bottom:2px}
+.sn{font-size:10px;font-weight:600;line-height:1.3}
+.sd{font-size:9px;margin-top:2px;line-height:1.3}
+.day-l{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-sec);margin-bottom:4px}
+.tog-pill{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--border);border-radius:20px;padding:4px 10px;cursor:pointer;user-select:none;margin-bottom:1rem;margin-right:8px}
+.tog-pill span{font-size:11px;color:var(--text-sec)}
+.tog-pill b{font-size:11px;min-width:14px}
+.tog-track{width:30px;height:17px;border-radius:20px;position:relative;transition:background .2s;flex-shrink:0}
+.tog-thumb{width:13px;height:13px;border-radius:50%;background:#fff;position:absolute;top:2px;transition:left .2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:.9rem;font-size:11px;color:var(--text-sec)}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:9px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s}
+details[open] summary::after{transform:rotate(180deg)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Exercise Plan</h1>
+  <a href="daily.html" style="font-size:12px;color:#1D9E75">Detail →</a>
+</nav>
+<div class="wrap">
+  <h2>Weekly Exercise Plan</h2>
+  <p class="sub">Morning & afternoon sessions · Orange Grove, St. Croix</p>
+
+  <!-- Toggles -->
+  <div style="display:flex;flex-wrap:wrap">
+    <div class="tog-pill" onclick="toggleBands()">
+      <span>Bands</span>
+      <div class="tog-track" id="bandTrack" style="background:#d0cec5">
+        <div class="tog-thumb" id="bandThumb" style="left:2px"></div>
+      </div>
+      <b id="bandLbl" style="color:var(--text-sec)">off</b>
+    </div>
+  </div>
+
+  <div class="g4">
+    <div class="metric"><div class="metric-l" id="bandMetL">Band sessions</div><div class="metric-v" id="bandMetV">0</div></div>
+    <div class="metric"><div class="metric-l">Tai chi</div><div class="metric-v">3</div></div>
+    <div class="metric"><div class="metric-l">Yoga</div><div class="metric-v">4</div></div>
+    <div class="metric"><div class="metric-l">Active min/wk</div><div class="metric-v">~480</div></div>
+  </div>
+
+  <div class="legend">
+    <span><i style="background:#1D9E75"></i>Tai chi</span>
+    <span><i style="background:#7F77DD"></i>Yoga</span>
+    <span><i style="background:#EF9F27"></i>Swim</span>
+    <span><i style="background:#378ADD"></i>Walk</span>
+    <span><i style="background:#D85A30"></i>Strength</span>
+    <span><i style="background:#d0cec5"></i>Rest</span>
+  </div>
+
+  <div class="wk" id="wkGrid"></div>
+
+  <div class="card" style="background:#E1F5EE;border-color:#9FE1CB">
+    <div style="font-size:12px;font-weight:600;color:#085041;margin-bottom:5px">Key principles</div>
+    <div style="font-size:12px;color:#0F6E56;line-height:1.8">Morning sessions 6:30 AM beat the heat. Alternate tai chi and yoga days. Pool sessions on non-tai-chi afternoons. Wednesday strength is the only harder session. Sunday is intentional rest. After 4–6 weeks extend tai chi to 45 min.</div>
+  </div>
+
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:6px;margin-top:.5rem">How sessions evolve by phase</div>
+  <div id="phaseCards"></div>
+
+  <details class="card" style="padding:0;overflow:hidden">
+    <summary style="padding:10px 13px"><span style="font-size:13px;font-weight:500">Heart rate zones</span></summary>
+    <div style="padding:0 13px 13px;border-top:1px solid var(--border)">
+      <div style="font-size:11px;color:var(--text-sec);margin-top:9px;margin-bottom:8px">Based on 57-year-old max HR ~163 bpm (220 − age)</div>
+      <div id="hrZones"></div>
+    </div>
+  </details>
+</div>
+
+<script>
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+};
+let bandsOn=store.get('bandsOn')==='true';
+
+const wkNoBands=[
+  {d:'Mon',am:{n:'Tai chi',det:'30 min Yang style',bg:'#E1F5EE',tc:'#085041',t2:'#0F6E56'},pm:{n:'Yoga + breathwork',det:'Hatha 25min + box breathing',bg:'#EEEDFE',tc:'#3C3489',t2:'#534AB7'}},
+  {d:'Tue',am:{n:'Beach walk',det:'45 min brisk on sand',bg:'#E6F1FB',tc:'#0C447C',t2:'#185FA5'},pm:{n:'Pool swim',det:'30 min easy laps',bg:'#FAEEDA',tc:'#633806',t2:'#854F0B'}},
+  {d:'Wed',am:{n:'Tai chi',det:'35 min — build on Monday',bg:'#E1F5EE',tc:'#085041',t2:'#0F6E56'},pm:{n:'Bodyweight strength',det:'Wall push-ups, squats, core',bg:'#FAECE7',tc:'#712B13',t2:'#993C1D'}},
+  {d:'Thu',am:{n:'Yin yoga',det:'30 min deep holds',bg:'#EEEDFE',tc:'#3C3489',t2:'#534AB7'},pm:{n:'Pool intervals',det:'Swim 2min, rest 1min × 8',bg:'#FAEEDA',tc:'#633806',t2:'#854F0B'}},
+  {d:'Fri',am:{n:'Tai chi + walk',det:'20 min tai chi + 30 min walk',bg:'#E1F5EE',tc:'#085041',t2:'#0F6E56'},pm:{n:'Yoga + pranayama',det:'Vinyasa 30min + Nadi Shodhana',bg:'#EEEDFE',tc:'#3C3489',t2:'#534AB7'}},
+  {d:'Sat',am:{n:'Long walk',det:'60 min meditative pace',bg:'#E6F1FB',tc:'#0C447C',t2:'#185FA5'},pm:{n:'Leisure swim',det:'20–30 min relaxed pool',bg:'#FAEEDA',tc:'#633806',t2:'#854F0B'}},
+  {d:'Sun',am:{n:'Meditation walk',det:'30 min slow, breath focus',bg:'#E6F1FB',tc:'#0C447C',t2:'#185FA5'},pm:{n:'Full rest',det:'Gentle stretching only',bg:'#f5f4ef',tc:'#555',t2:'#888'}},
+];
+const wkBands=[
+  {d:'Mon',am:{n:'Tai chi',det:'30 min Yang style',bg:'#E1F5EE',tc:'#085041',t2:'#0F6E56'},pm:{n:'Yoga + breathwork',det:'Hatha 25min + box breathing',bg:'#EEEDFE',tc:'#3C3489',t2:'#534AB7'}},
+  {d:'Tue',am:{n:'Beach walk',det:'45 min brisk on sand',bg:'#E6F1FB',tc:'#0C447C',t2:'#185FA5'},pm:{n:'Pool swim',det:'30 min easy laps',bg:'#FAEEDA',tc:'#633806',t2:'#854F0B'}},
+  {d:'Wed',am:{n:'Tai chi',det:'35 min — build on Monday',bg:'#E1F5EE',tc:'#085041',t2:'#0F6E56'},pm:{n:'Band strength',det:'Full circuit — rows, squats, press',bg:'#FAECE7',tc:'#712B13',t2:'#993C1D'}},
+  {d:'Thu',am:{n:'Yin yoga',det:'30 min deep holds',bg:'#EEEDFE',tc:'#3C3489',t2:'#534AB7'},pm:{n:'Pool intervals',det:'Swim 2min, rest 1min × 8',bg:'#FAEEDA',tc:'#633806',t2:'#854F0B'}},
+  {d:'Fri',am:{n:'Tai chi + walk',det:'20 min tai chi + 30 min walk',bg:'#E1F5EE',tc:'#085041',t2:'#0F6E56'},pm:{n:'Yoga + pranayama',det:'Vinyasa 30min + Nadi Shodhana',bg:'#EEEDFE',tc:'#3C3489',t2:'#534AB7'}},
+  {d:'Sat',am:{n:'Long walk',det:'60 min meditative pace',bg:'#E6F1FB',tc:'#0C447C',t2:'#185FA5'},pm:{n:'Band mobility + swim',det:'Hip openers, shoulders + swim',bg:'#FAECE7',tc:'#712B13',t2:'#993C1D'}},
+  {d:'Sun',am:{n:'Meditation walk',det:'30 min slow, breath focus',bg:'#E6F1FB',tc:'#0C447C',t2:'#185FA5'},pm:{n:'Full rest',det:'Gentle stretching only',bg:'#f5f4ef',tc:'#555',t2:'#888'}},
+];
+
+const phases=[
+  {n:1,weeks:'Wks 1–4',col:'#E1F5EE',bd:'#9FE1CB',tc:'#085041',sc:'#0F6E56',badge:'#1D9E75',bt:'#04342C',
+   changes:['Tai chi 30 min · learn core sequence','Beach walk Zone 2 only — HR 97–114 bpm','Pool Thursday: 6 intervals (not 8)','Bands (if on): pull-aparts and rows only · light band · 2 sets']},
+  {n:2,weeks:'Wks 5–8',col:'#E6F1FB',bd:'#B5D4F4',tc:'#0C447C',sc:'#185FA5',badge:'#378ADD',bt:'#042C53',
+   changes:['Tai chi extended to 40 min · add Single Whip + Repulse Monkey','Beach walk: 2 × 5-min brisk intervals per walk','Pool: 8 full intervals + 5 min water jogging','Bands: all 8 exercises · 3 sets · move to medium band']},
+  {n:3,weeks:'Wks 9–12',col:'#EEEDFE',bd:'#CECBF6',tc:'#3C3489',sc:'#534AB7',badge:'#7F77DD',bt:'#26215C',
+   changes:['Tai chi 45 min · add Brush Knee + Push forms','Beach walk: 3 min brisk / 1 min fast × 6','Pool: 10 intervals + 8 min water jogging','Optional 3rd strength session Sunday afternoon']},
+];
+
+const hrZones=[
+  {z:'Zone 1',bpm:'Under 97',desc:'Active recovery · Sunday walk · post-swim cool-down',bg:'#E1F5EE',tc:'#085041'},
+  {z:'Zone 2',bpm:'97–114',desc:'Fat burning · beach walks · easy swim · tai chi pace',bg:'#E6F1FB',tc:'#0C447C'},
+  {z:'Zone 3',bpm:'115–130',desc:'Aerobic build · brisk intervals (Phase 2+)',bg:'#FAEEDA',tc:'#633806'},
+  {z:'Zone 4',bpm:'138–155',desc:'HIIT · pool sprint intervals (Phase 2+)',bg:'#FAECE7',tc:'#712B13'},
+];
+
+function syncToggleUI(){
+  document.getElementById('bandTrack').style.background=bandsOn?'#1D9E75':'#d0cec5';
+  document.getElementById('bandThumb').style.left=bandsOn?'15px':'2px';
+  document.getElementById('bandLbl').textContent=bandsOn?'on':'off';
+  document.getElementById('bandLbl').style.color=bandsOn?'#1D9E75':'var(--text-sec)';
+  document.getElementById('bandMetV').textContent=bandsOn?'2':'0';
+  document.getElementById('bandMetL').textContent=bandsOn?'Band sessions/wk':'Band sessions';
+}
+
+function renderGrid(){
+  const wk=bandsOn?wkBands:wkNoBands;
+  document.getElementById('wkGrid').innerHTML=wk.map(d=>`
+    <div>
+      <div class="day-l">${d.d}</div>
+      <div class="sb" style="background:${d.am.bg}">
+        <div class="st" style="color:${d.am.t2}">AM</div>
+        <div class="sn" style="color:${d.am.tc}">${d.am.n}</div>
+        <div class="sd" style="color:${d.am.t2}">${d.am.det}</div>
+      </div>
+      <div class="sb" style="background:${d.pm.bg}">
+        <div class="st" style="color:${d.pm.t2}">PM</div>
+        <div class="sn" style="color:${d.pm.tc}">${d.pm.n}</div>
+        <div class="sd" style="color:${d.pm.t2}">${d.pm.det}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderPhases(){
+  document.getElementById('phaseCards').innerHTML=phases.map(p=>`
+    <div style="background:${p.col};border:1px solid ${p.bd};border-radius:10px;padding:10px 13px;margin-bottom:8px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:6px">
+        <span style="background:${p.badge};color:${p.bt};font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px">Phase ${p.n} · ${p.weeks}</span>
+      </div>
+      ${p.changes.map(c=>`
+        <div style="display:flex;gap:7px;margin-bottom:4px;align-items:flex-start">
+          <div style="width:5px;height:5px;border-radius:50%;background:${p.badge};flex-shrink:0;margin-top:6px"></div>
+          <div style="font-size:12px;color:${p.sc};line-height:1.5">${c}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+function renderHR(){
+  document.getElementById('hrZones').innerHTML=hrZones.map(z=>`
+    <div style="background:${z.bg};border-radius:8px;padding:8px 10px;margin-bottom:6px;display:grid;grid-template-columns:55px 80px 1fr;gap:8px;align-items:center">
+      <div style="font-size:11px;font-weight:600;color:${z.tc}">${z.z}</div>
+      <div style="font-size:11px;font-weight:600;color:${z.tc}">${z.bpm} bpm</div>
+      <div style="font-size:11px;color:${z.tc};line-height:1.4">${z.desc}</div>
+    </div>`).join('');
+}
+
+async function toggleBands(){
+  bandsOn=!bandsOn;
+  if(window.DB) await DB.savePref('bandsOn', bandsOn);
+  else store.set('bandsOn', bandsOn);
+  syncToggleUI();
+  renderGrid();
+}
+
+window.addEventListener('load', async()=>{
+  if(window.DB) await DB.loadPrefs();
+  bandsOn=store.get('bandsOn')==='true';
+  syncToggleUI();
+  renderGrid();
+  renderPhases();
+  renderHR();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Weight · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:1rem}
+.metric{background:var(--bg-sec);border-radius:8px;padding:9px 11px}
+.metric-l{font-size:11px;color:var(--text-sec);margin-bottom:2px}
+.metric-v{font-size:20px;font-weight:600}
+.card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1.1rem;margin-bottom:9px}
+.bullet{display:flex;gap:8px;margin-bottom:6px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:10px 13px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s}
+details[open] summary::after{transform:rotate(180deg)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Weight</h1>
+  <a href="progression.html" style="font-size:12px;color:#1D9E75">Plan →</a>
+</nav>
+<div class="wrap">
+  <h2>Weight Loss Plan</h2>
+  <p class="sub">6ft · 240 lbs · Male · 57 · Target: 212 lbs in 3 months</p>
+
+  <div class="g4">
+    <div class="metric"><div class="metric-l">Current</div><div class="metric-v">240 lbs</div></div>
+    <div class="metric"><div class="metric-l">Target</div><div class="metric-v" style="color:#1D9E75">212 lbs</div></div>
+    <div class="metric"><div class="metric-l">Daily cal</div><div class="metric-v">1,800</div></div>
+    <div class="metric"><div class="metric-l">Wk deficit</div><div class="metric-v">~7,000</div></div>
+  </div>
+
+  <div class="g3">
+    <div style="background:#E1F5EE;border:1px solid #9FE1CB;border-radius:10px;padding:11px 13px">
+      <div style="font-size:10px;font-weight:600;color:#0F6E56;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Maintenance</div>
+      <div style="font-size:18px;font-weight:600;color:#085041">2,800 cal</div>
+      <div style="font-size:11px;color:#1D9E75">Based on stats + activity</div>
+    </div>
+    <div style="background:#E6F1FB;border:1px solid #B5D4F4;border-radius:10px;padding:11px 13px">
+      <div style="font-size:10px;font-weight:600;color:#185FA5;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Target</div>
+      <div style="font-size:18px;font-weight:600;color:#0C447C">1,800 cal</div>
+      <div style="font-size:11px;color:#378ADD">~1,000 cal deficit/day</div>
+    </div>
+    <div style="background:#FAEEDA;border:1px solid #FAC775;border-radius:10px;padding:11px 13px">
+      <div style="font-size:10px;font-weight:600;color:#854F0B;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Exercise adds</div>
+      <div style="font-size:18px;font-weight:600;color:#633806">300–500 cal</div>
+      <div style="font-size:11px;color:#BA7517">Total deficit ~1,300–1,500</div>
+    </div>
+  </div>
+
+  <!-- Weight tracker -->
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px">Weekly weigh-in tracker</div>
+    <div style="font-size:11px;color:var(--text-sec);margin-bottom:10px">Weigh Tuesday morning only — after bathroom, before eating.</div>
+    <div id="trackerRows"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+      <input type="number" id="newWeight" placeholder="Enter lbs" min="150" max="350" step="0.1"
+        style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg-sec)">
+      <button onclick="logWeight()"
+        style="background:#1D9E75;color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer">Log</button>
+    </div>
+    <div id="trackerMsg" style="font-size:11px;color:#1D9E75;margin-top:6px;min-height:16px"></div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">12-week projection</div>
+    <div style="display:flex;gap:12px;margin-bottom:8px;font-size:11px;color:var(--text-sec);flex-wrap:wrap">
+      <span><span style="display:inline-block;width:9px;height:9px;background:#378ADD;border-radius:2px;margin-right:4px"></span>Projected</span>
+      <span><span style="display:inline-block;width:9px;height:9px;background:#1D9E75;border-radius:2px;margin-right:4px"></span>Target (212)</span>
+      <span><span style="display:inline-block;width:9px;height:9px;background:#D85A30;border-radius:2px;margin-right:4px"></span>Logged</span>
+    </div>
+    <div style="position:relative;width:100%;height:180px"><canvas id="wChart"></canvas></div>
+  </div>
+
+  <!-- Macros -->
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px">Calorie breakdown — 1,800 cal/day</div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:11px;color:var(--text-sec)">
+      <span><span style="display:inline-block;width:9px;height:9px;background:#1D9E75;border-radius:2px;margin-right:4px"></span>Protein 30% · 135g</span>
+      <span><span style="display:inline-block;width:9px;height:9px;background:#378ADD;border-radius:2px;margin-right:4px"></span>Carbs 45% · 202g</span>
+      <span><span style="display:inline-block;width:9px;height:9px;background:#EF9F27;border-radius:2px;margin-right:4px"></span>Fats 25% · 50g</span>
+    </div>
+    <div style="position:relative;height:150px"><canvas id="mChart"></canvas></div>
+  </div>
+
+  <!-- Milestones -->
+  <div class="card" style="background:#FAECE7;border-color:#F5C4B3">
+    <div style="font-size:12px;font-weight:600;color:#712B13;margin-bottom:6px">Month milestones</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      <div style="background:#fff;border-radius:8px;padding:9px 10px;text-align:center">
+        <div style="font-size:10px;color:#993C1D;margin-bottom:3px">Month 1</div>
+        <div style="font-size:15px;font-weight:600;color:#712B13">−10 lbs</div>
+        <div style="font-size:10px;color:#993C1D">240 → 230</div>
+      </div>
+      <div style="background:#fff;border-radius:8px;padding:9px 10px;text-align:center">
+        <div style="font-size:10px;color:#993C1D;margin-bottom:3px">Month 2</div>
+        <div style="font-size:15px;font-weight:600;color:#712B13">−9 lbs</div>
+        <div style="font-size:10px;color:#993C1D">230 → 221</div>
+      </div>
+      <div style="background:#fff;border-radius:8px;padding:9px 10px;text-align:center">
+        <div style="font-size:10px;color:#993C1D;margin-bottom:3px">Month 3</div>
+        <div style="font-size:15px;font-weight:600;color:#712B13">−9 lbs</div>
+        <div style="font-size:10px;color:#993C1D">221 → 212</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portion guide -->
+  <div class="card" style="background:#E1F5EE;border-color:#9FE1CB">
+    <div style="font-size:12px;font-weight:600;color:#085041;margin-bottom:6px">Portion guide</div>
+    <div id="portionBars"></div>
+  </div>
+
+  <!-- Tips -->
+  <details class="card" style="padding:0;overflow:hidden">
+    <summary><span style="font-size:13px;font-weight:500">Scale rules & plateau strategy</span></summary>
+    <div style="padding:0 13px 13px;border-top:1px solid var(--border)">
+      <div style="margin-top:10px" id="scaleTips"></div>
+    </div>
+  </details>
+
+  <!-- Calorie cycling -->
+  <details class="card" style="padding:0;overflow:hidden;margin-top:0">
+    <summary><span style="font-size:13px;font-weight:500">Calorie cycling by phase</span></summary>
+    <div style="padding:0 13px 13px;border-top:1px solid var(--border)">
+      <div style="margin-top:10px" id="calCycling"></div>
+    </div>
+  </details>
+</div>
+
+<script>
+let weightLog=[];
+let wChartInst=null;
+
+async function initWeightLog(){
+  if(window.DB){
+    weightLog=await DB.loadWeightLog();
+  } else {
+    try{weightLog=JSON.parse(localStorage.getItem('weightLog')||'[]')}catch(e){}
+  }
+  renderTracker();
+  buildChart();
+  buildMacroChart();
+}
+
+async function logWeight(){
+  const inp=document.getElementById('newWeight');
+  const val=parseFloat(inp.value);
+  if(!val||val<150||val>350){
+    document.getElementById('trackerMsg').textContent='Please enter a valid weight (150–350 lbs)';
+    document.getElementById('trackerMsg').style.color='#D85A30';
+    return;
+  }
+  const date=new Date().toISOString().slice(0,10);
+  if(window.DB){
+    await DB.saveWeight(date,val);
+    weightLog=await DB.loadWeightLog();
+  } else {
+    const entry={date,weight:val};
+    const idx=weightLog.findIndex(e=>e.date===date);
+    if(idx>=0) weightLog[idx]=entry; else weightLog.push(entry);
+    weightLog.sort((a,b)=>a.date.localeCompare(b.date));
+    localStorage.setItem('weightLog',JSON.stringify(weightLog));
+  }
+  inp.value='';
+  const change=weightLog.length>1?(val-weightLog[weightLog.length-2].weight).toFixed(1):null;
+  const msg=change?`Logged ${val} lbs · ${change>0?'+':''}${change} lbs since last entry`:`Logged ${val} lbs`;
+  document.getElementById('trackerMsg').textContent=msg;
+  document.getElementById('trackerMsg').style.color=change&&change<0?'#1D9E75':'#D85A30';
+  renderTracker();
+  updateChart();
+}
+
+async function deleteEntry(date){
+  if(window.DB){
+    await DB.deleteWeight(date);
+    weightLog=await DB.loadWeightLog();
+  } else {
+    weightLog=weightLog.filter(e=>e.date!==date);
+    localStorage.setItem('weightLog',JSON.stringify(weightLog));
+  }
+  renderTracker();
+  updateChart();
+}
+
+function renderTracker(){
+  const recent=[...weightLog].reverse().slice(0,8);
+  if(!recent.length){
+    document.getElementById('trackerRows').innerHTML=
+      '<div style="font-size:12px;color:var(--text-hint);padding:6px 0">No entries yet — log your first weight above.</div>';
+    return;
+  }
+  document.getElementById('trackerRows').innerHTML=recent.map((e,i)=>{
+    const prev=weightLog[weightLog.length-1-i-1];
+    const diff=prev?(e.weight-prev.weight).toFixed(1):null;
+    const diffStr=diff?(diff>0?`<span style="color:#D85A30">+${diff}</span>`:`<span style="color:#1D9E75">${diff}</span>`):'—';
+    return `<div style="display:grid;grid-template-columns:100px 80px 60px 30px;gap:6px;padding:6px 0;border-bottom:1px solid var(--border-light);align-items:center;font-size:12px">
+      <div style="color:var(--text-sec)">${e.date}</div>
+      <div style="font-weight:600">${e.weight} lbs</div>
+      <div>${diffStr} lbs</div>
+      <button onclick="deleteEntry('${e.date}')" style="background:none;border:none;cursor:pointer;color:var(--text-hint);font-size:14px">×</button>
+    </div>`;
+  }).join('');
+}
+
+function buildChart(){
+  const labels=['Start','Wk 2','Wk 4','Wk 6','Wk 8','Wk 10','Wk 12'];
+  const projected=[240,236,232,228,224,220,212];
+  const target=[212,212,212,212,212,212,212];
+  const logged=weightLog.slice(0,7).map(e=>e.weight);
+  const loggedPad=[...logged,...Array(7-logged.length).fill(null)];
+  const ctx=document.getElementById('wChart').getContext('2d');
+  if(wChartInst) wChartInst.destroy();
+  wChartInst=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Projected',data:projected,borderColor:'#378ADD',backgroundColor:'rgba(55,138,221,0.07)',borderWidth:2,pointBackgroundColor:'#378ADD',pointRadius:4,tension:.3,fill:true},
+      {label:'Target',data:target,borderColor:'#1D9E75',borderWidth:1.5,borderDash:[5,4],pointRadius:0},
+      {label:'Logged',data:loggedPad,borderColor:'#D85A30',backgroundColor:'rgba(216,90,48,0.08)',borderWidth:2,pointBackgroundColor:'#D85A30',pointRadius:5,tension:.3,spanGaps:false},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{
+        y:{min:205,max:245,ticks:{callback:v=>v+' lbs',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},
+        x:{ticks:{font:{size:10}},grid:{display:false}}
+      }}
+  });
+}
+
+function updateChart(){if(wChartInst) wChartInst.destroy(); buildChart();}
+
+function buildMacroChart(){
+  const ctx=document.getElementById('mChart').getContext('2d');
+  new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:['Breakfast','Lunch','Snack','Dinner','Drinks'],
+      datasets:[
+        {label:'Protein',data:[135,150,60,165,30],backgroundColor:'#1D9E75',borderRadius:3},
+        {label:'Carbs',data:[200,220,100,250,40],backgroundColor:'#378ADD',borderRadius:3},
+        {label:'Fats',data:[115,130,40,135,30],backgroundColor:'#EF9F27',borderRadius:3},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{
+        x:{stacked:true,ticks:{font:{size:10}},grid:{display:false}},
+        y:{stacked:true,ticks:{callback:v=>v+' cal',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}}
+      }}
+  });
+}
+
+function renderPortions(){
+  const meals=[
+    {name:'Breakfast',cal:450,color:'#1D9E75'},
+    {name:'Lunch',cal:500,color:'#378ADD'},
+    {name:'Snack',cal:200,color:'#EF9F27'},
+    {name:'Dinner',cal:550,color:'#7F77DD'},
+    {name:'Drinks',cal:100,color:'#9FE1CB'},
+  ];
+  const total=1800;
+  document.getElementById('portionBars').innerHTML=meals.map(m=>`
+    <div style="margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+        <span style="font-size:12px;font-weight:500;color:#085041">${m.name}</span>
+        <span style="font-size:12px;color:#0F6E56">~${m.cal} cal</span>
+      </div>
+      <div style="background:#C8EFE1;border-radius:20px;height:8px;overflow:hidden">
+        <div style="background:${m.color};height:100%;border-radius:20px;width:${Math.round(m.cal/total*100)}%"></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderScaleTips(){
+  const tips=[
+    {t:'Weigh once per week only',d:'Tuesday morning after bathroom, before eating. Daily weighing amplifies normal water fluctuations.'},
+    {t:'Expect plateau weeks',d:'Weeks 3–4 and 7–8 often show little scale movement. Measurements and energy are better indicators.'},
+    {t:'Take weekly photos',d:'Same clothes, same lighting, same time. Most people are shocked at the 8-week comparison.'},
+    {t:'Waist measurement',d:'Measure at the navel weekly. Under 35" dramatically reduces metabolic and cardiovascular risk.'},
+    {t:'The two-day rule',d:'Never miss two days in a row. One missed day is rest. Two missed days is the start of a broken habit.'},
+  ];
+  document.getElementById('scaleTips').innerHTML=tips.map(t=>`
+    <div class="bullet">
+      <div class="dot" style="background:#378ADD"></div>
+      <div><div style="font-size:12px;font-weight:500;color:var(--text)">${t.t}</div>
+      <div style="font-size:12px;color:var(--text-sec);line-height:1.5;margin-top:1px">${t.d}</div></div>
+    </div>`).join('');
+}
+
+function renderCalCycling(){
+  const phases=[
+    {p:'Phase 1 · Wks 1–4',cal:'1,800 every day',note:'Flat deficit. Establish the baseline. No cycling yet.',bg:'#E1F5EE',tc:'#085041'},
+    {p:'Phase 2 · Wks 5–8',cal:'1,600 / 1,800 / 1,900',note:'1,600 on band/strength days · 1,800 normal · 1,900 Sunday refeed.',bg:'#E6F1FB',tc:'#0C447C'},
+    {p:'Phase 3 · Wks 9–12',cal:'1,600 / 1,750 / 1,850 / 1,950',note:'1,600 band days · 1,750 walk/pool · 1,850 yoga · 1,950 Sunday.',bg:'#EEEDFE',tc:'#3C3489'},
+  ];
+  document.getElementById('calCycling').innerHTML=phases.map(p=>`
+    <div style="background:${p.bg};border-radius:9px;padding:10px 12px;margin-bottom:8px">
+      <div style="font-size:11px;font-weight:600;color:${p.tc};margin-bottom:2px">${p.p}</div>
+      <div style="font-size:14px;font-weight:600;color:${p.tc};margin-bottom:3px">${p.cal}</div>
+      <div style="font-size:11px;color:${p.tc};line-height:1.5;opacity:.85">${p.note}</div>
+    </div>`).join('');
+}
+
+renderPortions();
+renderScaleTips();
+renderCalCycling();
+window.addEventListener('load',initWeightLog);
+</script>
+</body>
+</html>

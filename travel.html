@@ -1,0 +1,408 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Travel · St. Croix Wellness</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1D9E75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="St. Croix Wellness">
+<script src="db.js"></script>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js');});}</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4ef;--bg-card:#fff;--bg-sec:#f0ede5;
+  --text:#1a1a18;--text-sec:#666;--text-hint:#999;
+  --border:#e5e3db;--border-light:#ede9e0;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);padding-bottom:2rem}
+nav{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 1rem;height:48px}
+nav a{font-size:13px;color:var(--text-sec);text-decoration:none}
+nav h1{font-size:14px;font-weight:700}
+.wrap{max-width:700px;margin:0 auto;padding:1rem}
+h2{font-size:19px;font-weight:600;margin-bottom:2px}
+.sub{font-size:13px;color:var(--text-sec);margin-bottom:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.metric{background:var(--bg-sec);border-radius:8px;padding:9px 11px}
+.metric-l{font-size:11px;color:var(--text-sec);margin-bottom:2px}
+.metric-v{font-size:18px;font-weight:600}
+.btn{background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-sec);transition:all .15s}
+.btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.fr{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.9rem}
+.bullet{display:flex;gap:9px;margin-bottom:7px;align-items:flex-start}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-top:7px}
+details summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;padding:9px 12px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"▾";font-size:12px;color:var(--text-hint);transition:transform .2s;flex-shrink:0;margin-left:8px;margin-top:3px}
+details[open] summary::after{transform:rotate(180deg)}
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">← Home</a>
+  <h1>Travel Kit</h1>
+  <a href="shopping.html" style="font-size:12px;color:#1D9E75">Shopping →</a>
+</nav>
+<div class="wrap">
+  <h2>Travel Food & Health Kit</h2>
+  <p class="sub">One-month supply · Stay on plan anywhere in the world</p>
+
+  <div class="g4">
+    <div class="metric"><div class="metric-l">Kit weight</div><div class="metric-v" style="color:#1D9E75" id="totalWt">—</div></div>
+    <div class="metric"><div class="metric-l">Weight limit</div><div class="metric-v">40 lbs</div></div>
+    <div class="metric"><div class="metric-l">Remaining</div><div class="metric-v" style="color:#378ADD" id="remainWt">—</div></div>
+    <div class="metric"><div class="metric-l">Categories</div><div class="metric-v" id="catCount">—</div></div>
+  </div>
+
+  <div style="background:#E1F5EE;border:1px solid #9FE1CB;border-radius:12px;padding:12px 14px;margin-bottom:1rem">
+    <div style="font-size:12px;font-weight:600;color:#085041;margin-bottom:5px">Travel strategy</div>
+    <div style="font-size:12px;color:#0F6E56;line-height:1.8">
+      <b>Days 1–3:</b> Live off kit while scouting local markets. Find fruit, veg, eggs, local protein.<br>
+      <b>Day 2–3:</b> Start a lacto-ferment with local veg and your sea salt. Ready by day 4–5.<br>
+      <b>Ongoing:</b> Kit provides breakfast and backup meals. Eat local for lunch and dinner when food is clean.<br>
+      <b>Source locally:</b> Olive oil, ACV, fresh ginger, lemons, eggs, fresh produce — all heavy and available everywhere.
+    </div>
+  </div>
+
+  <div style="background:#FAECE7;border:1px solid #F5C4B3;border-radius:10px;padding:10px 13px;margin-bottom:1rem">
+    <div style="font-size:12px;font-weight:600;color:#712B13;margin-bottom:3px">⚠️ Medications — travel rules</div>
+    <div style="font-size:12px;color:#993C1D;line-height:1.7">Always carry valsartan, atorvastatin, and amlodipine in <b>carry-on luggage — never checked bags</b>. Bring at least 1 week extra supply. Carry a printed medication list with doses. Avoid ibuprofen — use paracetamol instead (interacts with valsartan). Cap coconut water at 1 bottle/day (potassium + valsartan).</div>
+  </div>
+
+  <div class="fr" id="catF"></div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:.8rem">
+    <button onclick="toggleAll(true)" class="btn">Open all</button>
+    <button onclick="toggleAll(false)" class="btn">Close all</button>
+  </div>
+
+  <div id="kitC"></div>
+
+  <div style="background:#EEEDFE;border:1px solid #CECBF6;border-radius:12px;padding:12px 14px;margin-bottom:1.2rem">
+    <div style="font-size:12px;font-weight:600;color:#3C3489;margin-bottom:6px">Source locally in most countries</div>
+    <div id="localC" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px"></div>
+  </div>
+
+  <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:7px">Before every international trip — timeline</div>
+  <div id="timelineC" style="margin-bottom:1rem"></div>
+
+  <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px">Travel health essentials</div>
+  <div style="font-size:11px;color:var(--text-sec);margin-bottom:.9rem">Beyond food — complete health kit. Medication interactions flagged.</div>
+  <div id="healthKit"></div>
+
+  <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;margin-top:.5rem">Prescription medications to discuss with your doctor</div>
+  <div style="font-size:11px;color:var(--text-sec);margin-bottom:.9rem">These require a doctor's consultation. Information here is to help you have an informed conversation, not to self-prescribe.</div>
+  <div id="rxC"></div>
+
+  <div style="background:#FAECE7;border:1px solid #F5C4B3;border-radius:12px;padding:12px 14px;margin-top:.5rem">
+    <div style="font-size:12px;font-weight:600;color:#712B13;margin-bottom:5px">Before every international trip — checklist</div>
+    <div style="font-size:12px;color:#993C1D;line-height:1.8">
+      <b>6–8 weeks before:</b> Check destination-specific vaccine requirements (CDC Traveler's Health).<br>
+      <b>4 weeks before:</b> Pre-travel doctor consultation. Mention valsartan, atorvastatin, amlodipine. Confirm supplements don't interact with any malaria prophylaxis.<br>
+      <b>1 week before:</b> Start probiotic capsules. Confirm 1 week extra medication supply.<br>
+      <b>3 days before:</b> Pack all medications in carry-on. Never checked luggage.
+    </div>
+  </div>
+</div>
+
+<script>
+const C={
+  teal:{bg:'#E1F5EE',bd:'#9FE1CB',lbl:'#085041',sub:'#0F6E56',badge:'#1D9E75',bt:'#04342C'},
+  purple:{bg:'#EEEDFE',bd:'#CECBF6',lbl:'#3C3489',sub:'#534AB7',badge:'#7F77DD',bt:'#26215C'},
+  amber:{bg:'#FAEEDA',bd:'#FAC775',lbl:'#633806',sub:'#854F0B',badge:'#EF9F27',bt:'#412402'},
+  blue:{bg:'#E6F1FB',bd:'#B5D4F4',lbl:'#0C447C',sub:'#185FA5',badge:'#378ADD',bt:'#042C53'},
+  coral:{bg:'#FAECE7',bd:'#F5C4B3',lbl:'#712B13',sub:'#993C1D',badge:'#D85A30',bt:'#4A1B0C'},
+};
+
+const kitSections=[
+  {cat:'Superfoods & staples',col:'teal',desc:'Nutritionally dense, lightweight, shelf-stable',items:[
+    {n:'Quinoa (vacuum-sealed)',wt:2.0,why:'Complete protein that cooks in any pot.',use:'Breakfast porridge, lunch bowls, dinner base.',pkg:'Vacuum-seal in 0.5 lb portions.'},
+    {n:'Black beans (dried)',wt:1.5,why:'Dried beans weigh a fraction of canned. Complete protein combined with quinoa.',use:'Soak overnight, boil 45–60 min.',pkg:'Zip-lock bag.'},
+    {n:'Rolled oats',wt:1.5,why:'Most reliable breakfast in any country.',use:'Overnight cold soak with local fruit and seeds.',pkg:'Vacuum-seal or zip-lock.'},
+    {n:'Ground flaxseed',wt:0.75,why:'Daily omega-3 and fiber habit. Hard to find pre-ground abroad.',use:'1 tbsp stirred into oats, soup, or any warm dish.',pkg:'Airtight zip-lock. Keep cool.'},
+    {n:'Nutritional yeast',wt:0.5,why:'Primary B12 source. Virtually impossible to find abroad.',use:'2 tbsp daily on quinoa, beans, or any cooked dish.',pkg:'Airtight bag.'},
+  ]},
+  {cat:'Seeds & nuts',col:'amber',desc:'Calorie-dense, require no preparation',items:[
+    {n:'Pumpkin seeds',wt:0.75,why:'Primary magnesium source. Magnesium deficiency worsens during travel.',use:'Snack directly. Add to any meal.',pkg:'Zip-lock bag.'},
+    {n:'Sunflower seeds',wt:0.75,why:'Vitamin E, selenium, healthy fats.',use:'Snack, meal topping, or mixed with oats.',pkg:'Zip-lock bag.'},
+    {n:'Walnuts',wt:0.75,why:'Highest omega-3 nut. Prebiotic when fermented foods are unavailable.',use:'Snack with fruit. Add to oat porridge.',pkg:'Zip-lock.'},
+  ]},
+  {cat:'Spices & flavor',col:'coral',desc:'Tiny in weight — transform bland travel food',items:[
+    {n:'Turmeric + black pepper',wt:0.26,why:'Anti-inflammatory protection during travel. Always together.',use:'Add to any cooked dish.',pkg:'Small airtight spice jar.'},
+    {n:'Ceylon cinnamon',wt:0.13,why:'Blood sugar regulation is harder during travel. ½ tsp per serving.',use:'In oatmeal, quinoa porridge, hot drinks.',pkg:'Small spice jar.'},
+    {n:'Cumin',wt:0.13,why:'Enhances iron absorption from beans and quinoa.',use:'In beans, quinoa, any savory dish.',pkg:'Small spice jar.'},
+    {n:'Sea salt (non-iodized, 200g)',wt:0.44,why:'Essential for lacto-fermentation abroad. Iodized salt kills cultures.',use:'Cooking + fermentation.',pkg:'Small zip-lock.'},
+  ]},
+  {cat:'Teas & drinks',col:'purple',desc:'Maintain the rituals that anchor your routine',items:[
+    {n:'Green tea (30–40 bags)',wt:0.25,why:'Daily L-theanine and antioxidant ritual.',use:'Daily morning and afternoon ritual.',pkg:'30–40 bags in airtight tin.'},
+    {n:'Chamomile tea (20–25 bags)',wt:0.13,why:'Sleep quality during travel is notoriously poor.',use:'1 cup 30–60 min before bed every night.',pkg:'20–25 bags in zip-lock.'},
+    {n:'Ginger tea bags (backup)',wt:0.13,why:'Fresh ginger may not always be available. Invaluable for stomach issues.',use:'Morning drink backup.',pkg:'20 bags in zip-lock.'},
+    {n:'Electrolyte powder (no sugar)',wt:0.25,why:'Post-exercise rehydration in hot climates. Critical for illness recovery.',use:'1 packet in water after exercise or in heat.',pkg:'10–15 single-serve packets.'},
+  ]},
+  {cat:'Supplements (travel)',col:'blue',desc:'Never leave home without these',items:[
+    {n:'Valsartan · Atorvastatin · Amlodipine',wt:0.15,why:'Your prescribed medications. Always in carry-on. Bring 1 week extra.',use:'As prescribed.',pkg:'Original bottles + printed medication list.',interaction:'⚠️ Carry-on only. 1 week extra supply.'},
+    {n:'Vitamin D3 + K2',wt:0.05,why:'No interactions with your medications.',use:'Daily with a meal containing fat.',pkg:'Pill organizer.',interaction:'✅ Safe with all medications.'},
+    {n:'Magnesium glycinate (200–300mg)',wt:0.25,why:'Sleep disruption during travel depletes magnesium.',use:'Before bed every night.',pkg:'Pill bottle.',interaction:'🟡 Monitor BP — start at 200mg abroad.'},
+    {n:'Omega-3 fish oil (2g EPA+DHA)',wt:0.5,why:'Safe with all three medications. Travel diets are low in omega-3.',use:'2g daily with meals.',pkg:'Repack into smaller bottle.',interaction:'✅ Safe at 2g/day.'},
+    {n:'CoQ10 ubiquinol softgel (100–200mg)',wt:0.1,why:'Atorvastatin depletes CoQ10. Essential to maintain while traveling.',use:'Daily with a fatty meal.',pkg:'Pill bottle.',interaction:'✅ Safe. Especially important on atorvastatin.'},
+    {n:'Creatine monohydrate',wt:0.5,why:'Maintaining muscle mass is harder during travel.',use:'3–5g daily in oatmeal or water.',pkg:'Small zip-lock bag.'},
+    {n:'B12 sublingual (methylcobalamin)',wt:0.05,why:'Virtually weightless. Weekly dose. No interactions.',use:'1 tablet under tongue weekly.',pkg:'Original bottle.'},
+    {n:'Probiotic capsules (travel strain)',wt:0.1,why:'Your fermented foods stay home. Prevents traveler\'s diarrhea. Start 3 days before departure.',use:'1 capsule daily with food.',pkg:'Original bottle — keep cool.'},
+  ]},
+  {cat:'Fermentation kit',col:'teal',desc:'Start ferments within 48 hours of arrival',items:[
+    {n:'Non-iodized sea salt (200g)',wt:0.44,why:'The only ingredient you cannot reliably source abroad.',use:'Lacto-ferment whatever local vegetables are available.',pkg:'Small zip-lock.'},
+    {n:'Collapsible silicone jars × 2',wt:0.25,why:'Pack flat. With salt = fermented veg within 2–3 days of arrival.',use:'Ferment local vegetables.',pkg:'Pack flat inside shoes.'},
+    {n:'Miso paste sachets (20–25)',wt:0.25,why:'Single-serve miso sachets maintain your probiotic miso ritual.',use:'Dissolve in warm water off heat.',pkg:'Sachets in zip-lock.',interaction:'✅ Safe with all medications. Never boil.'},
+  ]},
+  {cat:'Practical gear',col:'amber',desc:'Small items with disproportionate daily impact',items:[
+    {n:'Immersion water heater (dual voltage)',wt:0.44,why:'Enables morning ginger drink, oatmeal, miso soup in any hotel room.',use:'Morning ritual. Hot drinks. Oatmeal.',pkg:'Must go in checked luggage.'},
+    {n:'Insulated travel mug (500ml)',wt:0.5,why:'Doubles as cooking vessel with the immersion heater.',use:'Overnight oat soaking. All hot drinks.',pkg:'Pack socks inside.'},
+    {n:'Small flexible cutting board',wt:0.25,why:'Enables fresh produce prep in accommodation.',use:'Ginger prep. Fermentation.',pkg:'Rolls flat.'},
+    {n:'Titanium spork + small folding knife',wt:0.13,why:'Eat anywhere without searching for utensils.',use:'Eating anywhere. Produce prep.',pkg:'Spork in carry-on. Knife in checked luggage.'},
+  ]},
+];
+
+const healthKitData=[
+  {grp:'Gut & digestive health',col:'teal',items:[
+    {n:'Probiotic capsules (travel strain)',why:'Lactobacillus rhamnosus GG or S. boulardii — clinically proven for traveler\'s diarrhea prevention.',dose:'1 capsule daily with food. Start before departure.'},
+    {n:'Activated charcoal capsules',why:'Binds toxins at onset of food poisoning. Take within the first hour.',dose:'2–4 capsules at onset. Separate from all medications by 3+ hours.',interaction:'⚠️ Separate from valsartan/atorvastatin/amlodipine by 3+ hours.'},
+    {n:'Oral rehydration salts (ORS)',why:'WHO-formulation ORS for illness recovery.',dose:'1 packet in 1 litre water as needed.'},
+    {n:'Loperamide (Imodium)',why:'Stops diarrhea symptoms when you need to travel.',dose:'As directed. Situational use only.'},
+  ]},
+  {grp:'Immune & recovery',col:'purple',items:[
+    {n:'Zinc lozenges',why:'At first sign of cold or sore throat. Must be sucked not swallowed.',dose:'1 lozenge every 2–3 hours at first symptoms. Max 5–6 days.'},
+    {n:'Vitamin C (1,000mg tablets)',why:'High-dose C during illness and long-haul flight days.',dose:'1,000mg during illness or travel days.'},
+    {n:'Antihistamine (cetirizine)',why:'New environments, new allergens. Non-drowsy.',dose:'10mg once daily as needed.'},
+  ]},
+  {grp:'Pain & fever',col:'coral',items:[
+    {n:'Paracetamol / acetaminophen',why:'First-line pain relief and fever management. Use instead of ibuprofen given valsartan interaction.',dose:'500–1000mg as directed. Do not exceed 4g in 24 hours.',interaction:'✅ Safe with valsartan, atorvastatin, amlodipine. Preferred over ibuprofen.'},
+    {n:'Ibuprofen (emergency only)',why:'Anti-inflammatory for severe pain only. Interacts with valsartan — reduces effectiveness and stresses kidneys.',dose:'400mg with food. Emergency use only.',interaction:'⚠️ Interacts with valsartan. Use paracetamol first.'},
+    {n:'Digital thermometer',why:'Fever above 38.5°C for 24+ hours in a foreign country warrants medical attention.',dose:'Take at first sign of illness.'},
+    {n:'Hydrocolloid blister plasters + antiseptic',why:'Beach walking in different footwear creates blisters.',dose:'Apply at first hotspot — before blister forms.'},
+  ]},
+  {grp:'Sleep & mental health',col:'blue',items:[
+    {n:'Melatonin (0.5mg tablets)',why:'Low-dose melatonin for jet lag. 0.5mg is more effective than 5–10mg for jet lag specifically.',dose:'0.5mg at target bedtime for first 3–4 nights at destination.',interaction:'✅ Safe with all three medications.'},
+    {n:'Earplugs + sleep mask',why:'New sound environments and different light cycles are the two biggest sleep disruptors abroad.',dose:'Use nightly for first 2 weeks at new destination.'},
+  ]},
+  {grp:'Sun & environment',col:'amber',items:[
+    {n:'Broad-spectrum sunscreen SPF 50',why:'UV index varies dramatically by destination and altitude.',dose:'Apply 20 min before outdoor exposure. Reapply every 2 hours.'},
+    {n:'Insect repellent (DEET 30% or picaridin)',why:'Mosquito-borne diseases present in many tropical destinations.',dose:'Apply to exposed skin at dawn and dusk in at-risk destinations.'},
+    {n:'Water purification tablets',why:'Backup when local water quality is uncertain.',dose:'1–2 tablets per litre. Wait 30 min before drinking.'},
+  ]},
+];
+
+const rxMeds=[
+  {grp:'Traveler\'s diarrhea',col:'teal',items:[
+    {n:'Azithromycin (standby antibiotic)',type:'Antibiotic — Rx required',why:'Most commonly prescribed standby antibiotic for traveler\'s diarrhea.',discuss:'Ask for a standby prescription for your destination.',caution:'Not for viral causes. Resistance growing in Southeast Asia.'},
+    {n:'Ciprofloxacin (alternative)',type:'Antibiotic — Rx required',why:'Preferred for certain regions where azithromycin resistance is higher.',discuss:'Ask which is more appropriate for your destination.',caution:'Not recommended if you have tendon problems.'},
+  ]},
+  {grp:'Malaria prevention (destination-dependent)',col:'coral',items:[
+    {n:'Doxycycline',type:'Antimalarial — Rx required',why:'Commonly prescribed malaria prophylaxis. Must be taken daily.',discuss:'Ask whether your destination requires malaria prophylaxis.',caution:'Increases photosensitivity — critical in tropical climates.'},
+    {n:'Atovaquone/Proguanil (Malarone)',type:'Antimalarial — Rx required',why:'Better tolerated than doxycycline. Can start just 1–2 days before travel.',discuss:'Ask about Malarone vs doxycycline for your destination.',caution:'More expensive. Take with food.'},
+  ]},
+  {grp:'Skin & wound infections',col:'amber',items:[
+    {n:'Mupirocin (Bactroban) cream',type:'Topical antibiotic — Rx required',why:'For infected cuts, coral abrasions, tropical skin sores.',discuss:'Ask for a small tube as part of your travel kit.',caution:'External use only.'},
+    {n:'Fluconazole (Diflucan)',type:'Antifungal — Rx required',why:'For fungal infections common in hot humid climates with regular swimming.',discuss:'Ask for a short supply as a standby.',caution:'Interacts with some medications. Inform doctor of atorvastatin use.'},
+  ]},
+];
+
+const localSources=[
+  {item:'Fresh eggs',note:'Universally available'},
+  {item:'Fresh ginger root',note:'Markets everywhere'},
+  {item:'Lemons & limes',note:'Always source locally — too heavy to pack'},
+  {item:'Olive oil',note:'Available globally'},
+  {item:'Apple cider vinegar',note:'Look for "raw" or "with mother"'},
+  {item:'Fresh fruit',note:'Eat what is local and seasonal'},
+  {item:'Fresh vegetables',note:'Ferment whatever is cheapest'},
+  {item:'Local legumes',note:'Lentils or beans everywhere'},
+  {item:'Garlic & onion',note:'The flavor base of every cuisine'},
+];
+
+const preTravelTimeline=[
+  {when:'6–8 weeks before',detail:'Check destination vaccine requirements (CDC Traveler\'s Health). Yellow fever, typhoid, hepatitis A/B depend on destination.',col:'coral'},
+  {when:'4 weeks before',detail:'Pre-travel doctor consultation. Mention valsartan, atorvastatin, amlodipine. Get vaccinations. Confirm supplements don\'t interact with malaria prophylaxis.',col:'amber'},
+  {when:'1 week before',detail:'Start probiotic capsules. Confirm 1 week extra medication supply. Check destination rules on importing medications.',col:'blue'},
+  {when:'3 days before',detail:'Research target bedtime at destination for melatonin schedule. Pack all medications in carry-on. Never checked luggage.',col:'teal'},
+];
+
+let activeFilter='All';
+
+function totalWeight(){
+  return kitSections.reduce((a,s)=>a+s.items.reduce((b,i)=>b+i.wt,0),0);
+}
+
+function renderMetrics(){
+  const tot=totalWeight();
+  document.getElementById('totalWt').textContent=tot.toFixed(1)+' lbs';
+  document.getElementById('remainWt').textContent=(40-tot).toFixed(1)+' lbs';
+  document.getElementById('catCount').textContent=kitSections.length;
+}
+
+function renderCatF(){
+  const cats=['All',...kitSections.map(s=>s.cat)];
+  document.getElementById('catF').innerHTML=cats.map(cat=>
+    `<button class="btn${cat===activeFilter?' active':''}" onclick="setFilter('${cat}',this)">${cat.split(' ')[0]}</button>`
+  ).join('');
+}
+
+function setFilter(cat,btn){
+  activeFilter=cat;
+  document.querySelectorAll('#catF .btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderKit();
+}
+
+function toggleAll(open){
+  document.querySelectorAll('#kitC details').forEach(d=>d.open=open);
+}
+
+function renderKit(){
+  const secs=activeFilter==='All'?kitSections:kitSections.filter(s=>s.cat===activeFilter);
+  document.getElementById('kitC').innerHTML=secs.map(s=>{
+    const c=C[s.col]||C.teal;
+    const catWt=s.items.reduce((a,i)=>a+i.wt,0);
+    const items=s.items.map(item=>`
+      <div style="background:#fff;border:1px solid ${c.bd};border-radius:8px;margin-bottom:5px;overflow:hidden">
+        <details>
+          <summary style="padding:9px 12px">
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
+                <span style="font-size:12px;font-weight:500;color:${c.lbl}">${item.n}</span>
+                <span style="background:${c.badge};color:${c.bt};font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;margin-left:8px;flex-shrink:0">${item.wt} lbs</span>
+              </div>
+              ${item.interaction?`<div style="font-size:10px;color:${item.interaction.startsWith('⚠️')?'#712B13':item.interaction.startsWith('🟡')?'#633806':'#085041'};margin-top:1px">${item.interaction}</div>`:''}
+              <div style="font-size:11px;color:${c.sub};margin-top:1px">${item.why.slice(0,65)}…</div>
+            </div>
+          </summary>
+          <div style="padding:0 12px 11px;border-top:1px solid ${c.bd}">
+            <div style="margin-top:8px;margin-bottom:6px">
+              <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">Why pack it</div>
+              <div style="font-size:12px;color:${c.lbl};line-height:1.6">${item.why}</div>
+            </div>
+            <div style="margin-bottom:6px">
+              <div style="font-size:10px;font-weight:600;color:${c.sub};text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">How to use</div>
+              <div style="font-size:12px;color:${c.lbl};line-height:1.6">${item.use}</div>
+            </div>
+            <div style="background:${c.bg};border-radius:6px;padding:6px 9px">
+              <span style="font-size:10px;font-weight:600;color:${c.lbl}">Packing: </span>
+              <span style="font-size:11px;color:${c.sub}">${item.pkg}</span>
+            </div>
+          </div>
+        </details>
+      </div>`).join('');
+    return `<div style="margin-bottom:13px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+        <div>
+          <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:${c.sub}">${s.cat}</div>
+          <div style="font-size:11px;color:${c.sub};margin-top:1px">${s.desc}</div>
+        </div>
+        <div style="font-size:11px;color:${c.sub};flex-shrink:0;margin-left:8px">${catWt.toFixed(2)} lbs</div>
+      </div>
+      ${items}
+    </div>`;
+  }).join('');
+}
+
+function renderHealthKit(){
+  document.getElementById('healthKit').innerHTML=healthKitData.map(grp=>{
+    const c=C[grp.col]||C.teal;
+    const cards=grp.items.map(item=>`
+      <div style="background:#fff;border:1px solid ${c.bd};border-radius:9px;margin-bottom:6px;overflow:hidden">
+        <details>
+          <summary style="padding:9px 12px">
+            <div style="flex:1">
+              <div style="font-size:12px;font-weight:500;color:${c.lbl};margin-bottom:1px">${item.n}</div>
+              ${item.interaction?`<div style="font-size:10px;color:${item.interaction.startsWith('⚠️')?'#712B13':item.interaction.startsWith('🟡')?'#633806':'#085041'}">${item.interaction}</div>`:''}
+              <div style="font-size:11px;color:${c.sub};margin-top:1px">${item.why.slice(0,65)}…</div>
+            </div>
+          </summary>
+          <div style="padding:0 12px 11px;border-top:1px solid ${c.bd}">
+            <div style="font-size:12px;color:${c.lbl};line-height:1.7;margin-top:8px;margin-bottom:7px">${item.why}</div>
+            <div style="background:${c.bg};border-radius:7px;padding:7px 10px">
+              <span style="font-size:10px;font-weight:600;color:${c.lbl}">Dose: </span>
+              <span style="font-size:11px;color:${c.sub}">${item.dose}</span>
+            </div>
+          </div>
+        </details>
+      </div>`).join('');
+    return `<div style="margin-bottom:13px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px">
+        <span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:${c.sub}">${grp.grp}</span>
+        <div style="flex:1;height:1px;background:${c.bd}"></div>
+      </div>
+      ${cards}
+    </div>`;
+  }).join('');
+}
+
+function renderLocal(){
+  document.getElementById('localC').innerHTML=localSources.map(l=>`
+    <div style="background:#EEEDFE;border:1px solid #CECBF6;border-radius:7px;padding:7px 9px">
+      <div style="font-size:12px;font-weight:500;color:#3C3489">${l.item}</div>
+      <div style="font-size:10px;color:#534AB7;margin-top:1px">${l.note}</div>
+    </div>`).join('');
+}
+
+function renderTimeline(){
+  document.getElementById('timelineC').innerHTML=
+    `<div style="background:#FAECE7;border:1px solid #F5C4B3;border-radius:12px;padding:12px 14px">`+
+    preTravelTimeline.map(t=>{
+      const c=C[t.col]||C.teal;
+      return `<div style="display:flex;gap:10px;margin-bottom:8px;align-items:flex-start">
+        <span style="background:${c.badge};color:${c.bt};font-size:10px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap;margin-top:1px">${t.when}</span>
+        <div style="font-size:12px;color:#993C1D;line-height:1.5">${t.detail}</div>
+      </div>`;
+    }).join('')+`</div>`;
+}
+
+function renderRx(){
+  document.getElementById('rxC').innerHTML=rxMeds.map(grp=>{
+    const c=C[grp.col]||C.teal;
+    const cards=grp.items.map(item=>`
+      <div style="background:#fff;border:1px solid ${c.bd};border-radius:9px;margin-bottom:6px;overflow:hidden">
+        <details>
+          <summary style="padding:9px 12px">
+            <div style="flex:1">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;flex-wrap:wrap">
+                <span style="background:${c.badge};color:${c.bt};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px">${item.type}</span>
+              </div>
+              <div style="font-size:12px;font-weight:500;color:${c.lbl}">${item.n}</div>
+            </div>
+          </summary>
+          <div style="padding:0 12px 11px;border-top:1px solid ${c.bd}">
+            <div style="font-size:12px;color:${c.lbl};line-height:1.7;margin-top:8px;margin-bottom:7px">${item.why}</div>
+            <div style="background:${c.bg};border-radius:7px;padding:7px 10px;margin-bottom:6px">
+              <span style="font-size:10px;font-weight:600;color:${c.lbl}">What to ask: </span>
+              <span style="font-size:11px;color:${c.sub}">${item.discuss}</span>
+            </div>
+            <div style="background:#FAECE7;border-radius:7px;padding:7px 10px">
+              <span style="font-size:10px;font-weight:600;color:#712B13">Caution: </span>
+              <span style="font-size:11px;color:#993C1D">${item.caution}</span>
+            </div>
+          </div>
+        </details>
+      </div>`).join('');
+    return `<div style="margin-bottom:13px">
+      <div style="display:flex;align-items:center;gap:7px;margin-bottom:7px">
+        <span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:${c.sub}">${grp.grp}</span>
+        <div style="flex:1;height:1px;background:${c.bd}"></div>
+        <span style="background:${c.bg};color:${c.lbl};font-size:9px;font-weight:600;padding:2px 7px;border-radius:20px;border:1px solid ${c.bd}">Rx required</span>
+      </div>
+      ${cards}
+    </div>`;
+  }).join('');
+}
+
+renderMetrics();
+renderCatF();
+renderKit();
+renderHealthKit();
+renderLocal();
+renderTimeline();
+renderRx();
+</script>
+</body>
+</html>
